@@ -1,0 +1,276 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* [Layout -- stop wasting desktop screen space] Every page in this app
+     wraps its own content in a `max-w-{4xl,5xl,6xl,7xl} mx-auto` root div
+     (confirmed via a repo-wide grep -- there is no single shared
+     PageContainer/Layout component narrowing things; AppLayout.tsx's own
+     <main> has no max-width of its own at all). Rather than a 30+-file
+     per-page patch, overriding Tailwind's own `--container-*` scale here
+     widens every one of those pages at once, in the one place that
+     actually controls all of them -- exactly the "global CSS max-width
+     rule" this fix was asked to be, not per-page tweaks. Values keep the
+     existing 4xl<5xl<6xl<7xl ordering (so a page that deliberately picked
+     a narrower tier than another still reads narrower than it), just each
+     scaled up for real desktop widths (Tailwind's own defaults --
+     56rem/64rem/72rem/80rem -- are what actually caused the "phone-width
+     column in the middle of a wide window" complaint). 7xl (1600px)
+     deliberately matches DashboardPage.tsx's own pre-existing
+     `max-w-[1600px]` literal (v36) -- that page already went through this
+     exact reasoning once for itself; this brings the rest of the app up
+     to the same ceiling instead of leaving it as a one-off.
+     Intentionally does NOT touch max-w-xs/sm/md/lg/2xl/3xl -- those are
+     used for narrow UI elements (dialogs, popovers, form fields), not
+     page shells, and widening them would be a real regression there. */
+  --container-4xl: 75rem; /* 1200px, was 56rem/896px */
+  --container-5xl: 85rem; /* 1360px, was 64rem/1024px */
+  --container-6xl: 92.5rem; /* 1480px, was 72rem/1152px */
+  --container-7xl: 100rem; /* 1600px, was 80rem/1280px */
+
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono:
+    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-sand: var(--sand);
+  --color-sand-foreground: var(--sand-foreground);
+  --color-supporting: var(--supporting);
+  --color-supporting-foreground: var(--supporting-foreground);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-surface-alt: var(--surface-alt);
+  --color-status-completed: var(--status-completed);
+  --color-status-completed-tint: var(--status-completed-tint);
+  --color-status-progress: var(--status-progress);
+  --color-status-progress-tint: var(--status-progress-tint);
+  --color-status-hold: var(--status-hold);
+  --color-status-hold-tint: var(--status-hold-tint);
+  --color-status-notstarted: var(--status-notstarted);
+  --color-status-notstarted-tint: var(--status-notstarted-tint);
+  --color-status-overdue: var(--status-overdue);
+  --color-status-overdue-tint: var(--status-overdue-tint);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* [Full UX/UI redesign, v28] "Clear ocean water and a clean beach":
+   bright white/near-white surfaces everywhere, sea-green/turquoise
+   (unchanged from v27's --primary/--accent value) as the one saturated
+   brand color, very light aqua/mint for secondary surfaces (was a cool
+   blue-gray), soft sand for a warm supporting touch (unchanged from
+   v27), and dark neutral gray reserved for TEXT only -- never a large
+   background fill. This is the one deliberate, explicit reversal from
+   v27: the sidebar was deep navy (a real background fill, not text) --
+   the brief this round explicitly says "avoid dark navy backgrounds," so
+   it's now light (a whisper of mint, oklch 0.97 lightness) with dark
+   text, distinguished from the main content area (near-white, oklch
+   0.99) by a soft border and the turquoise active-item pill --
+   `--sidebar-*` are all semantic tokens already, so AppLayout.tsx and
+   CurrentUserSelector.tsx needed no class changes to pick this up. */
+:root {
+  --radius: 0.625rem;
+  /* [v39 -- reference-exact restyle] Page background/text/border/secondary-
+     text tokens replaced with the exact hex values from the supplied
+     reference implementation (was an approximation via oklch last round).
+     --background moving from a near-white oklch(0.99...) to a visibly
+     gray-tinted #F4F7F8 is deliberate, not accidental -- it's what makes
+     white `--card` surfaces read as distinct cards against the page,
+     per this round's "card consistency" ask and the "background vs card
+     contrast" principle already established in v37. --card itself was
+     already effectively pure white (oklch(1 0 0)) so it needed no change
+     to match the reference's #FFFFFF. --primary/--accent (brand teal) are
+     UNCHANGED -- explicitly "keep unchanged" per this round's own
+     instruction, regardless of the reference's own --brand: #0E8F82 value. */
+  --background: #f4f7f8;
+  --foreground: #16212b;
+  --card: oklch(1 0 0);
+  --card-foreground: #16212b;
+  --popover: oklch(1 0 0);
+  --popover-foreground: #16212b;
+  --primary: oklch(0.55 0.18 200);
+  --primary-foreground: oklch(0.98 0 0);
+  --secondary: oklch(0.95 0.025 190);
+  --secondary-foreground: oklch(0.28 0.04 210);
+  --muted: oklch(0.96 0.014 190);
+  --muted-foreground: #5c6b79;
+  /* [v39] New third-tier text color, distinct from --muted-foreground --
+     the reference's own 3-level text hierarchy (primary/secondary/
+     tertiary) wasn't previously represented; used for the Dashboard's
+     lightest-weight text (chart day labels, activity timestamps). */
+  --text-tertiary: #8b98a4;
+  /* [v39] A very subtle off-white, distinct from both --background and
+     --card -- used only for the hairline divider between Recent Activity
+     rows, matching the reference's `--surface-alt` exactly. */
+  --surface-alt: #f8fafb;
+  --accent: oklch(0.55 0.18 200);
+  --accent-foreground: oklch(0.98 0 0);
+  --sand: oklch(0.93 0.025 75);
+  --sand-foreground: oklch(0.4 0.05 75);
+  /* [Dashboard visual refinement, v33] Supporting accent, chosen via a
+     split-complementary read of the existing brand color rather than its
+     literal complement. Primary is oklch(0.55 0.18 200) -- teal/turquoise.
+     Its true complement sits at hue ~20 (a red-orange/terracotta), which
+     this app deliberately avoids: at low-to-moderate chroma that hue reads
+     as the "warm cream + terracotta" palette already flagged this session
+     as a generic-AI-tool tell, and it also sits uncomfortably close to
+     --destructive's hue (~27) -- exactly the ambiguity a supporting color
+     must not create ("do not let it read as an error/danger state").
+     Split-complementary instead: 200 + 180 = 380(=20) is the true
+     complement, so the two SPLIT points are 20-30 = -10(=350, pink-red)
+     and 20+30 = 50 (amber/gold). Amber/gold was chosen over pink-red for
+     three concrete reasons: (1) it reads as "attention/notable," not
+     "alert" -- correct for the one thing this token actually labels on
+     the Dashboard, Overtime -- while pink-red risks reading as a second,
+     confusing danger color right next to the real --destructive; (2) it
+     is warm/cool-contrasting against the cool teal primary (warm-vs-cool
+     is a stronger, more legible contrast axis on a white surface than two
+     similarly-cool hues would be); (3) amber/gold was ALREADY an informal,
+     ungoverned convention in this codebase (StatusBadge's issued/reviewed/
+     auto_adjusted tones, the old hard-coded `amber-500` OT-chart segments)
+     -- formalizing it into a real token is a low-surprise choice, not a
+     new color being introduced to the app. Lightness/chroma deliberately
+     match --primary's own (0.55 / ~0.15-0.18) so the two read as equal-
+     weight palette siblings differentiated by hue alone, not by one being
+     visually louder -- and L=0.55 keeps it usable as direct text color on
+     white/light surfaces without a separate lighter/darker pair, the same
+     way --destructive (L=0.577) already is elsewhere in this app. Used
+     narrowly and only where it already carried this meaning informally
+     (Overtime figures, the Work Standing "On Hold" bar segment) -- never
+     as a second primary/action color, per this round's explicit
+     constraint. */
+  /* [v39] --supporting now aliases --status-hold directly (same value,
+     single source of truth) instead of its own independently-reasoned
+     oklch approximation -- the reference gives an exact hex for the same
+     concept (On Hold / Overtime), so there's no reason to keep two
+     slightly-different ambers in the system. */
+  --supporting: var(--status-hold);
+  --supporting-foreground: oklch(0.98 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  /* [v39] Exact-hex status-color system (completed/progress/hold/
+     notstarted/overdue + a light "tint" background for each), matching
+     the supplied reference implementation exactly -- used consistently
+     everywhere a status is shown (ProportionBar, the status-breakdown
+     list, StatusBadge, Recent Activity accents, Hours Trend). Kept
+     separate from the app-wide `--destructive` (used for delete buttons/
+     generic errors elsewhere) rather than repointing that broader token
+     -- `--status-overdue` is what the Dashboard's Needs Attention band
+     and overdue-related elements use specifically, so this round's
+     changes stay scoped to the Dashboard rather than re-tinting every
+     destructive action in the app to a Dashboard reference's exact red. */
+  --status-completed: #1d9a6c;
+  --status-completed-tint: #e4f5ec;
+  --status-progress: #7c5cfc;
+  --status-progress-tint: #efeafe;
+  --status-hold: #e0871e;
+  --status-hold-tint: #fceede;
+  --status-notstarted: #b6c0c9;
+  --status-notstarted-tint: #eef1f3;
+  --status-overdue: #d64545;
+  --status-overdue-tint: #fbeaea;
+  --shadow-card:
+    0 1px 2px rgba(22, 33, 43, 0.04), 0 1px 8px rgba(22, 33, 43, 0.04);
+  --border: #e3e9ec;
+  --input: oklch(0.92 0.012 195);
+  --ring: oklch(0.55 0.18 200);
+  --sidebar: oklch(0.97 0.015 190);
+  --sidebar-foreground: oklch(0.25 0.02 220);
+  --sidebar-primary: oklch(0.55 0.18 200);
+  --sidebar-primary-foreground: oklch(0.98 0 0);
+  --sidebar-accent: oklch(0.92 0.03 190);
+  --sidebar-accent-foreground: oklch(0.25 0.04 200);
+  --sidebar-border: oklch(0.9 0.02 190);
+  --sidebar-ring: oklch(0.55 0.18 200);
+}
+
+/* No in-app toggle sets this class anywhere today (confirmed by
+   inspection) -- kept only so nothing breaks if one is ever added, not a
+   design target of this pass, which is explicitly a bright/light/beach
+   identity throughout. */
+.dark {
+  --background: oklch(0.12 0.02 240);
+  --foreground: oklch(0.92 0.01 240);
+  --card: oklch(0.16 0.025 240);
+  --card-foreground: oklch(0.92 0.01 240);
+  --popover: oklch(0.16 0.025 240);
+  --popover-foreground: oklch(0.92 0.01 240);
+  --primary: oklch(0.62 0.15 200);
+  --primary-foreground: oklch(0.1 0.02 240);
+  --secondary: oklch(0.22 0.04 240);
+  --secondary-foreground: oklch(0.85 0.01 240);
+  --muted: oklch(0.22 0.04 240);
+  --muted-foreground: oklch(0.6 0.03 240);
+  --accent: oklch(0.55 0.18 200);
+  --accent-foreground: oklch(0.98 0 0);
+  --sand: oklch(0.28 0.03 75);
+  --sand-foreground: oklch(0.82 0.04 75);
+  --supporting: oklch(0.68 0.15 65);
+  --supporting-foreground: oklch(0.15 0.02 65);
+  --destructive: oklch(0.65 0.2 22);
+  --border: oklch(0.28 0.04 240);
+  --input: oklch(0.25 0.04 240);
+  --ring: oklch(0.55 0.18 200);
+  --sidebar: oklch(0.13 0.025 240);
+  --sidebar-foreground: oklch(0.88 0.01 240);
+  --sidebar-primary: oklch(0.55 0.18 200);
+  --sidebar-primary-foreground: oklch(0.98 0 0);
+  --sidebar-accent: oklch(0.2 0.04 240);
+  --sidebar-accent-foreground: oklch(0.88 0.01 240);
+  --sidebar-border: oklch(0.22 0.04 240);
+  --sidebar-ring: oklch(0.55 0.18 200);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: oklch(0.6 0.03 240 / 0.4);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.55 0.18 200 / 0.6);
+}
