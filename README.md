@@ -1,49 +1,76 @@
-# ems-frontend
+<div align="center">
+  <img src="src/assets/cirrus-group-logo.png" alt="Cirrus Group" width="180" />
 
-React + Vite frontend for the Cirrus EMS backend (`../ems-backend`). Scoped
-deliberately to the modules that actually have write endpoints today — see
-`../frontend_plan.md` for the full plan and `../BACKEND_GAPS.md` for what's
-blocking the rest.
+  <h1>Cirrus EMS</h1>
+  <p><strong>One workspace for the people behind marine operations.</strong></p>
+  <p>Projects, work orders, people and reports — connected to the Cirrus EMS backend.</p>
+  <p>
+  <img src="https://img.shields.io/badge/React-19-102D40?style=flat-square&logo=react&logoColor=2DD4BF" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-5.9-102D40?style=flat-square&logo=typescript&logoColor=2DD4BF" alt="TypeScript 5.9" />
+  <img src="https://img.shields.io/badge/Vite-7-102D40?style=flat-square&logo=vite&logoColor=2DD4BF" alt="Vite 7" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4-102D40?style=flat-square&logo=tailwindcss&logoColor=2DD4BF" alt="Tailwind CSS 4" />
+  </p>
+  <p><a href="#the-workspace">The workspace</a> · <a href="#getting-started">Getting started</a> · <a href="#project-guide">Project guide</a></p>
+  <img src="src/assets/lobby/workboat.webp" alt="Illustration of a marine workboat" width="100%" />
+</div>
 
-## Stack
+## The workspace
 
-React 19, Vite, TypeScript, Tailwind CSS, Radix/shadcn primitives (copied
-from `../app/src/components/ui` — same design system as the rest of the
-platform), TanStack Query, React Hook Form + Zod, react-router-dom v7.
+Cirrus EMS brings the tools used across marine operations together in one frontend. Sign in to reach the lobby, then open the application you need. Available modules and actions depend on your account and permissions.
 
-## Running it
+| Area | What you'll find |
+| --- | --- |
+| **Operations** | Projects, scheduled jobs, work orders, reports and job parts |
+| **People & HR** | Accounts, attendance, leave, schedules and payroll |
+| **Administration** | Users, roles, departments and exchange rates |
+| **Connected applications** | Quotations, HR, Stock System and Ship Repair from the lobby |
 
-```
+Some modules are marked as coming soon, and connected applications may have their own sign-in and permissions.
+
+## Getting started
+
+Install dependencies and start the frontend:
+
+```bash
 npm install
-npm run dev       # http://localhost:5174
+npm run dev
 ```
 
-Requires `ems-backend` running against `cirrus_db` (see `../ems-backend/README.md`)
-— `VITE_API_BASE_URL` in `.env` points at it (defaults to
-`http://localhost:3000/api/v1/ems`).
+The Vite development server listens on port **5174** by default. Open the address printed in the terminal, then sign in with a Cirrus EMS account.
 
+### API configuration
+
+Set `VITE_API_BASE_URL` in `.env` to the EMS backend API address for your environment. This repository includes the current configuration for this workspace. Restart the development server after changing it.
+
+```dotenv
+VITE_API_BASE_URL=https://your-ems-backend.example/api/v1/ems
 ```
-npm run build      # tsc -b && vite build
+
+If the variable is absent, the frontend uses the current page's hostname on port 3000 with the path `/api/v1/ems`. Vite exposes `VITE_` variables to browser code, so keep credentials and other secrets out of them.
+
+### Checks
+
+```bash
+npm run build
 npm run lint
 ```
 
-## What's actually functional
+## Project guide
 
-Only three modules have real write endpoints in `ems-backend` right now:
+| Path | Purpose |
+| --- | --- |
+| `src/pages/` | Login, lobby, dashboard and application pages |
+| `src/components/` | Shared layouts, interface components and controls |
+| `src/api/` | EMS API requests and client |
+| `src/contexts/current-user.tsx` | Authentication and current-user state |
+| `src/App.tsx` | Application routes |
+| [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) | Project scope, theme and architecture notes |
+| [STATUS.md](STATUS.md) | Dated changes and verification |
+| [AGENTS.md](AGENTS.md) | UI theme guidance and change-log instructions |
 
-- **Inventory Items** (`/inventory/items`) — full CRUD.
-- **Stock Movements** (`/inventory/stock-movements`) — append-only ledger, list + create.
-- **Job Parts** (`/job-parts`) — a real state machine (`planned → requested → issued → used → returned`, with cancel), exposed as explicit action buttons rather than a raw status field.
-
-Every other item in the sidebar (marked with a dim dot) renders a
-`<ComingSoon>` page naming the exact backend gap — never a form with
-nowhere to send its data. See `nav-config.ts` for the full list and reasons.
-
-## Auth
-
-There is no authentication layer in `ems-backend` yet. `CurrentUserProvider`
-(`src/contexts/current-user.tsx`) is a deliberate, isolated stand-in: it
-tracks a `core.users` id in `localStorage` and every mutation hook attaches
-it as `createdBy`. Replace this provider, not every module, when real auth
-lands.
-# ems_frontend
+<div align="center">
+  <br />
+  <strong>Cirrus Marine Group</strong>
+  <br />
+  <sub>Built for the people who keep operations moving.</sub>
+</div>

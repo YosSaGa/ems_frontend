@@ -4,6 +4,8 @@
 
 ## 10 ธันวาคม 2026
 
+- ปรับ README ตามแนวทาง Cirrus HR ให้มีภาพนำ แถบเทคโนโลยี ภาพรวมพื้นที่ทำงาน วิธีเริ่มต้น การตั้งค่า API และลิงก์เอกสาร พร้อมแก้ข้อมูล authentication และโมดูลที่ล้าสมัย ตรวจความสอดคล้องกับ routes, API client และไฟล์ใน repository แล้ว
+
 - เตรียมอัปเดตหน้า Lobby และไฟล์ `.env` ที่มีการตั้งค่า API ไปยัง repository ส่วนตัวตามคำขอ ตรวจ production build, ESLint เฉพาะคอมโพเนนต์ Lobby และ `git diff --check` ผ่าน ยังไม่ได้ตรวจหน้าจอจริงหลังเข้าสู่ระบบ
 
 - ปรับคอลัมน์ซ้าย `Cirrus Workspace` บนหน้า `Lobby` ([LobbyPage.tsx](file:///C:/Users/yossa/Downloads/ems_frontend/src/pages/lobby/LobbyPage.tsx), [lobby.css](file:///C:/Users/yossa/Downloads/ems_frontend/src/pages/lobby/lobby.css)) จากการ์ดสีเข้มที่ซ้ำกับโมดูลให้เป็นคอลัมน์ editorial เปิดโล่งบนพื้น `#f8fafc`: วางหัวข้อ `Cirrus Workspace`, เส้น accent turquoise และจำนวนแอปไว้ด้านบน, กรอบภาพเรือแบบสะอาดตรงกลาง และแถบ `Marine operations` + นาฬิกา ICT ด้านล่าง
