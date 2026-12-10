@@ -76,4 +76,42 @@
   .signin-spinner { animation: signin-spin .8s linear infinite; }
 }
 @media (prefers-reduced-motion: reduce) { .signin-submit, .signin-submit svg { transition: none; } }
-@media (max-width: 767px) { .signin-page { padding: 12px; } .signin-shell { min-height: calc(100dvh - 24px); } .signin-header { padding: 4px 4px 16px; } .signin-header-label, .signin-brand > span { display: none; } .signin-content { display: flex; flex-direction: column; min-height: 0; } .signin-story { min-height: 200px; } .signin-story-content { gap: 20px; padding: 24px; } .signin-story-heading { margin-top: 0; } .signin-story h2 { font-size: 25px; } .signin-story-kicker { margin-bottom: 9px; } .signin-story-copy, .signin-story-footer { display: none; } .signin-form-area { flex: 1; padding: 28px 16px; } .signin-card { padding: 25px 22px; } .signin-intro { margin: 24px 0; } .signin-page-footer { padding: 17px 4px 2px; } .signin-page-footer span:last-child { display: none; } }
+@media (max-width: 1100px) {
+  .signin-page { padding: 16px; }
+  .signin-shell { min-height: calc(100dvh - 32px); }
+  .signin-content { grid-template-columns: minmax(0, 42%) minmax(0, 58%); }
+  .signin-story-content { padding: clamp(24px, 3vw, 36px); }
+  .signin-story-heading { margin-top: clamp(28px, 6vh, 56px); }
+  .signin-form-area { padding: 28px 24px; }
+  .signin-motion-toggle { width: 44px; height: 44px; }
+}
+
+@media (max-width: 1100px) and (pointer: coarse) {
+  .signin-input { font-size: 16px; }
+}
+
+@media (max-width: 767px) {
+  .signin-page { padding: 12px; }
+  .signin-shell { min-height: calc(100dvh - 24px); }
+  .signin-header { padding: 2px 4px 12px; }
+  .signin-header-label, .signin-brand > span { display: none; }
+  .signin-content { display: flex; flex-direction: column; min-height: 0; border-radius: 18px; }
+  .signin-story { min-height: 160px; }
+  .signin-story-content { gap: 14px; padding: 20px 22px; }
+  .signin-story-heading { margin-top: 0; }
+  .signin-story h2 { font-size: clamp(23px, 6vw, 28px); }
+  .signin-story-kicker { margin-bottom: 8px; }
+  .signin-story-copy, .signin-story-footer { display: none; }
+  .signin-form-area { flex: 1; padding: 20px 14px 24px; }
+  .signin-card { padding: 22px; }
+  .signin-intro { margin: 18px 0; }
+  .signin-input { font-size: 16px; }
+  .signin-page-footer { padding: 14px 4px 2px; }
+  .signin-page-footer span:last-child { display: none; }
+}
+
+@media (max-width: 767px) and (max-height: 500px) {
+  .signin-story { min-height: 120px; }
+  .signin-story-content { gap: 8px; padding-block: 14px; }
+  .signin-eyebrow { padding-block: 5px; }
+}
