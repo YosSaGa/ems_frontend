@@ -3,7 +3,7 @@
 .workspace-bar-inner, .workspace-main { width: min(calc(100% - 48px), 1200px); margin-inline: auto; }
 .workspace-bar-inner { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .workspace-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.workspace-brand img { width: 102px; height: auto; }
+.workspace-brand img { width: 102px; height: auto; flex: none; }
 .workspace-brand-rule { width: 1px; height: 20px; background: #e2e8f0; }
 .workspace-brand-label {
   font-size: 11px;
@@ -413,13 +413,31 @@
   to { transform: scale(1.035); }
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1100px) {
+  .workspace-main {
+    justify-content: flex-start;
+    padding-block: 24px 36px;
+  }
   .lobby-intro {
     grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    gap: 16px 24px;
     padding: 0;
   }
-  .lobby-visual { min-height: 180px; }
+  .lobby-intro-copy { grid-column: 1; grid-row: 1; }
+  .lobby-visual {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: stretch;
+    min-height: 190px;
+  }
+  .lobby-intro-meta { grid-column: 1; grid-row: 2; }
   .lobby-grid { grid-column: 1 / -1; }
+  .lobby-stage { gap: 20px; }
+  .lobby-tile, .lobby-tile-skeleton { min-height: 230px; }
 }
 
 @media (max-width: 600px) {
@@ -427,23 +445,33 @@
   .workspace-bar-inner { min-height: 62px; gap: 8px; }
   .workspace-brand img { width: 86px; }
   .workspace-brand-rule, .workspace-brand-label { display: none; }
-  .workspace-account { gap: 8px; }
+  .workspace-account { gap: 4px; }
   .workspace-profile { gap: 8px; }
-  .workspace-account-name { max-width: 112px; }
+  .workspace-account-name { max-width: min(112px, 25vw); }
   .workspace-account-meta, .workspace-account-divider { display: none; }
   .workspace-avatar { width: 34px; height: 34px; font-size: 11.5px; }
   .lobby-logout { min-height: 44px; min-width: 44px; }
   .workspace-main { padding-block: 16px 32px; justify-content: flex-start; }
-  .lobby-intro { gap: 14px; }
-  .lobby-visual { min-height: 150px; }
-  .lobby-grid { grid-template-columns: 1fr; }
+  .lobby-stage { gap: 16px; }
+  .lobby-intro { display: flex; gap: 12px; }
+  .lobby-intro-copy h1 { font-size: clamp(28px, 8vw, 34px); }
+  .lobby-intro-rule { margin-top: 12px; }
+  .lobby-count { margin-top: 10px; }
+  .lobby-visual { width: 100%; min-height: 150px; aspect-ratio: 2 / 1; flex: none; }
+  .lobby-intro-meta { width: 100%; padding-top: 10px; }
+  .lobby-grid { grid-template-columns: 1fr; gap: 12px; }
   .lobby-grid > :last-child:nth-child(odd) { grid-column: auto; }
-  .lobby-tile { min-height: 196px; padding: 22px; }
+  .lobby-tile, .lobby-tile-skeleton { min-height: 190px; }
+  .lobby-tile { gap: 14px; padding: 20px; }
+  .lobby-tile-icon { width: 44px; height: 44px; }
+  .lobby-tile-body h3 { margin-top: 10px; }
+  .lobby-tile-foot { padding-top: 10px; }
+  .lobby-footnote { margin-top: 16px; }
   .lobby-tile-body h3 { font-size: 20px; }
 }
 
 @media (max-width: 420px) {
-  .workspace-account-name { max-width: 72px; }
+  .workspace-account-name { max-width: min(72px, 20vw); }
   .lobby-logout { padding-inline: 10px; }
   .lobby-logout-label { display: none; }
 }
