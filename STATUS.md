@@ -4,7 +4,7 @@
 
 ## 10 ธันวาคม 2026
 
-- เพิ่ม `vercel.json` สำหรับ React Router เพื่อให้เปิดหรือรีเฟรช URL ภายในเว็บบน Vercel ได้ ตรวจ `npm run build` ผ่าน เตรียม deploy ไปยัง Vercel โดยยังต้องตรวจ URL หลัง deploy
+- เพิ่ม `vercel.json` สำหรับ React Router และ deploy โปรเจกต์ `cirrus-ems-frontend` บน Vercel โดยตั้งค่า API จาก environment ของโปรเจกต์ ตรวจ build ผ่าน และตรวจ `/login`, `/lobby`, `/hr/attendance` ตอบ 200 รวมถึง favicon และ API login preflight จากโดเมน Vercel ผ่าน ยังไม่ได้ทดสอบเข้าสู่ระบบด้วยบัญชีจริง
 
 - ปรับหน้า Login ให้ภาพเรือชัดขึ้น จัดลำดับหัวข้อและฟอร์ม เพิ่มไอคอนข้อความผิดพลาด ขยายปุ่มแสดงรหัสผ่าน และปรับ motion ให้ช้าลงพร้อมรองรับ reduced motion ตรวจ `npm run build`, ESLint เฉพาะ Login และ `git diff --check` ผ่าน ยังไม่ได้ตรวจภาพจริงบนมือถือและแท็บเล็ต หรือทดสอบเข้าสู่ระบบด้วยบัญชีจริงในรอบนี้
 
