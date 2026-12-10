@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Cloud, Eye, EyeOff, LoaderCircle, LockKeyhole, Pause, Play, UserRound } from "lucide-react";
+import { AlertCircle, ArrowRight, Cloud, Eye, EyeOff, LoaderCircle, LockKeyhole, Pause, Play, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form.tsx";
@@ -56,7 +56,7 @@ export function SignInCard({ onSignIn }: { onSignIn: (username: string, password
                 <div className="signin-card-top"><span className="signin-card-mark"><Cloud size={22} /></span><span className="signin-card-index">CIRRUS / EMS</span></div>
                 <div className="signin-intro"><p>WELCOME BACK</p><h1 id="signin-heading">Sign in to Cirrus<span>.</span></h1><div>Enter your details to access your workspace.</div></div>
 
-                {error && <div className="signin-error" role="alert">{error}</div>}
+                {error && <div className="signin-error" role="alert"><AlertCircle size={18} aria-hidden="true" /><span>{error}</span></div>}
                 <Form {...form}>
                   <form onSubmit={form.handleSubmit(submit)} className="signin-form">
                     <FormField control={form.control} name="username" render={({ field }) => (
