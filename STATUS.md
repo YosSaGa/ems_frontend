@@ -4,6 +4,10 @@
 
 ## 10 ธันวาคม 2026
 
+- เตรียมอัปเดตหน้า Lobby และไฟล์ `.env` ที่มีการตั้งค่า API ไปยัง repository ส่วนตัวตามคำขอ ตรวจ production build, ESLint เฉพาะคอมโพเนนต์ Lobby และ `git diff --check` ผ่าน ยังไม่ได้ตรวจหน้าจอจริงหลังเข้าสู่ระบบ
+
+- ปรับคอลัมน์ซ้าย `Cirrus Workspace` บนหน้า `Lobby` ([LobbyPage.tsx](file:///C:/Users/yossa/Downloads/ems_frontend/src/pages/lobby/LobbyPage.tsx), [lobby.css](file:///C:/Users/yossa/Downloads/ems_frontend/src/pages/lobby/lobby.css)) จากการ์ดสีเข้มที่ซ้ำกับโมดูลให้เป็นคอลัมน์ editorial เปิดโล่งบนพื้น `#f8fafc`: วางหัวข้อ `Cirrus Workspace`, เส้น accent turquoise และจำนวนแอปไว้ด้านบน, กรอบภาพเรือแบบสะอาดตรงกลาง และแถบ `Marine operations` + นาฬิกา ICT ด้านล่าง
+- นำตัวเลขลำดับ `01–04` (`.lobby-tile-index` และ `.lobby-tile-ghost`) ออกจากการ์ดแอปบนหน้า `Lobby` ใน [ModuleCard.tsx](file:///C:/Users/yossa/Downloads/ems_frontend/src/pages/lobby/_components/ModuleCard.tsx)
 - ปรับข้อความท้ายหน้า `Lobby` ([LobbyPage.tsx](file:///C:/Users/yossa/Downloads/ems_frontend/src/pages/lobby/LobbyPage.tsx)) จาก `Not yet enabled` เป็น `Coming soon — More workspace modules will be added in future updates.` เพื่อแจ้งว่าจะมีโมดูลเพิ่มเติมในอนาคต
 - ปรับมุมขวาบนของหน้า `Lobby` ([LobbyPage.tsx](file:///C:/Users/yossa/Downloads/ems_frontend/src/pages/lobby/LobbyPage.tsx), [lobby.css](file:///C:/Users/yossa/Downloads/ems_frontend/src/pages/lobby/lobby.css)) ให้นิ่งและสะอาดขึ้น โดยถอดกรอบไล่สีรอบชื่อและจุดเต้นออก เหลือเพียง avatar วงกลม, ชื่อผู้ใช้ + บทบาท/คำทักทาย 2 บรรทัด, เส้นคั่นบาง และปุ่ม `Log out` แบบ ghost ที่เปลี่ยนเป็น Deep Navy เมื่อ hover
 - ปรับมุมบัญชีหน้า Lobby ให้กรอบโปรไฟล์และปุ่ม Log out แยกกัน พร้อมให้ชื่อยาวย่อได้เมื่อพื้นที่แคบ ตรวจ `npm run build` และ ESLint ของ LobbyPage ผ่าน ยังไม่ได้ตรวจภาพจริงหลังเข้าสู่ระบบ เพราะเครื่องมือเบราว์เซอร์ไม่พร้อมใช้งาน

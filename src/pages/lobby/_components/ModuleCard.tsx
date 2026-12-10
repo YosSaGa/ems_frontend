@@ -23,7 +23,6 @@ export function ModuleCard({
   if (!path) return null;
 
   const isExternal = /^https?:\/\//i.test(path);
-  const order = String(index + 1).padStart(2, "0");
 
   const motionProps = {
     initial: { opacity: 0, y: 20, scale: 0.985 },
@@ -44,14 +43,7 @@ export function ModuleCard({
         <span className="lobby-tile-icon">
           <Icon size={22} strokeWidth={1.7} aria-hidden="true" />
         </span>
-        <span className="lobby-tile-index tabular-nums" aria-hidden="true">
-          {order}
-        </span>
       </div>
-
-      <span className="lobby-tile-ghost tabular-nums" aria-hidden="true">
-        {order}
-      </span>
 
       <div className="lobby-tile-body relative z-10">
         <h3>{name}</h3>

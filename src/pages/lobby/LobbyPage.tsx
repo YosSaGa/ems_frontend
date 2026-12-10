@@ -133,40 +133,46 @@ export default function LobbyPage() {
 
         <main className="workspace-main">
           <section className="lobby-stage" aria-labelledby="workspace-title">
-            <motion.div
-              className="lobby-photo"
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, ease: EASE }}
+            <motion.aside
+              className="lobby-intro"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: EASE }}
             >
               <motion.div
-                className="lobby-photo-copy"
+                className="lobby-intro-copy"
                 initial="hidden"
                 animate="visible"
                 variants={{
                   hidden: {},
-                  visible: { transition: { staggerChildren: 0.09, delayChildren: 0.16 } },
+                  visible: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } },
                 }}
               >
                 <motion.p
                   className="lobby-kicker"
-                  variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }}
-                  transition={{ duration: 0.45, ease: EASE }}
+                  variants={{ hidden: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0 } }}
+                  transition={{ duration: 0.4, ease: EASE }}
                 >
                   CIRRUS MARINE GROUP
                 </motion.p>
                 <motion.h1
                   id="workspace-title"
-                  variants={{ hidden: { opacity: 0, y: 18 }, visible: { opacity: 1, y: 0 } }}
-                  transition={{ duration: 0.55, ease: EASE }}
+                  variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }}
+                  transition={{ duration: 0.5, ease: EASE }}
                 >
                   Cirrus Workspace
                 </motion.h1>
+                <motion.span
+                  className="lobby-intro-rule"
+                  aria-hidden="true"
+                  variants={{ hidden: { opacity: 0, scaleX: 0 }, visible: { opacity: 1, scaleX: 1 } }}
+                  transition={{ duration: 0.45, ease: EASE }}
+                />
                 {!isLoading && (
                   <motion.p
                     className="lobby-count tabular-nums"
-                    variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
-                    transition={{ duration: 0.45, ease: EASE }}
+                    variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }}
+                    transition={{ duration: 0.4, ease: EASE }}
                   >
                     {activeModules.length}{" "}
                     {activeModules.length === 1
@@ -178,15 +184,23 @@ export default function LobbyPage() {
               </motion.div>
 
               <motion.div
-                className="lobby-photo-meta"
+                className="lobby-visual"
+                aria-hidden="true"
+                initial={{ opacity: 0, scale: 0.985 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.55, delay: 0.18, ease: EASE }}
+              />
+
+              <motion.div
+                className="lobby-intro-meta"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.5, delay: 0.42, ease: EASE }}
+                transition={{ duration: 0.45, delay: 0.35, ease: EASE }}
               >
                 <span>Marine operations</span>
-                <span className="lobby-photo-clock tabular-nums">{bangkokTime} ICT</span>
+                <span className="lobby-intro-clock tabular-nums">{bangkokTime} ICT</span>
               </motion.div>
-            </motion.div>
+            </motion.aside>
 
             <section
               className="lobby-grid"

@@ -112,73 +112,82 @@
   align-items: stretch;
 }
 
-/* Left: marine photograph panel */
-.lobby-photo {
+/* Left: cardless editorial workspace column */
+.lobby-intro {
   grid-column: span 4;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  min-height: 436px;
-  border-radius: 14px;
-  background: #0a192f;
-  color: #ffffff;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 6px 12px 6px 0;
 }
-.lobby-photo::before {
-  content: "";
-  position: absolute;
-  z-index: -2;
-  inset: 0;
-  background: url("../../assets/lobby/workboat.webp") 62% 52% / cover no-repeat;
-  transform-origin: 60% 50%;
+.lobby-intro-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
-.lobby-photo::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(10, 25, 47, 0.1) 0%,
-    rgba(10, 25, 47, 0.32) 46%,
-    rgba(10, 25, 47, 0.94) 100%
-  );
-}
-.lobby-photo-copy { padding: 28px 28px 20px; }
 .lobby-kicker {
-  color: #2dd4bf;
+  color: #0f766e;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.16em;
 }
-.lobby-photo-copy h1 {
+.lobby-intro-copy h1 {
   margin-top: 10px;
-  font-size: clamp(28px, 3vw, 38px);
+  font-size: clamp(30px, 3vw, 40px);
   font-weight: 700;
   line-height: 1.06;
   letter-spacing: -0.035em;
+  color: #0a192f;
+}
+.lobby-intro-rule {
+  display: block;
+  width: 36px;
+  height: 3px;
+  margin-top: 16px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0f766e, #2dd4bf);
+  transform-origin: left center;
 }
 .lobby-count {
-  margin-top: 10px;
-  color: #cbd5e1;
+  margin-top: 14px;
+  color: #526575;
   font-size: 13.5px;
 }
-.lobby-count span { color: #5eead4; padding-inline: 2px; }
-.lobby-photo-meta {
+.lobby-count span { color: #0f766e; padding-inline: 2px; }
+.lobby-visual {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-height: 210px;
+  border-radius: 14px;
+  background: #0a192f;
+  border: 1px solid #d8e4e7;
+}
+.lobby-visual::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../../assets/lobby/workboat.webp") 62% 52% / cover no-repeat;
+  transform-origin: 60% 50%;
+}
+.lobby-intro-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 28px 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
   font-size: 11.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: #64748b;
 }
-.lobby-photo-clock { color: #e2e8f0; letter-spacing: 0.04em; }
+.lobby-intro-clock {
+  color: #0a192f;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
 
 /* Right: balanced 2x2 architectural grid */
 .lobby-grid {
@@ -384,7 +393,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lobby-photo::before { animation: lobby-photo-drift 32s ease-in-out infinite alternate; }
+  .lobby-visual::before { animation: lobby-photo-drift 32s ease-in-out infinite alternate; }
 }
 
 @keyframes lobby-photo-drift {
@@ -393,10 +402,11 @@
 }
 
 @media (max-width: 960px) {
-  .lobby-photo {
+  .lobby-intro {
     grid-column: 1 / -1;
-    min-height: 240px;
+    padding: 0;
   }
+  .lobby-visual { min-height: 180px; }
   .lobby-grid { grid-column: 1 / -1; }
 }
 
@@ -412,9 +422,8 @@
   .workspace-avatar { width: 34px; height: 34px; font-size: 11.5px; }
   .lobby-logout { min-height: 44px; min-width: 44px; }
   .workspace-main { padding-block: 16px 32px; justify-content: flex-start; }
-  .lobby-photo { min-height: 210px; }
-  .lobby-photo-copy { padding: 20px 20px 16px; }
-  .lobby-photo-meta { padding: 12px 20px 16px; }
+  .lobby-intro { gap: 14px; }
+  .lobby-visual { min-height: 150px; }
   .lobby-grid { grid-template-columns: 1fr; }
   .lobby-grid > :last-child:nth-child(odd) { grid-column: auto; }
   .lobby-tile { min-height: 196px; padding: 22px; }
