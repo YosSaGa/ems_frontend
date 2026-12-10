@@ -16,6 +16,7 @@
 .workspace-account {
   display: flex;
   min-width: 0;
+  flex: 0 1 auto;
   align-items: center;
   justify-content: flex-end;
   gap: 14px;
@@ -35,6 +36,8 @@
   flex-direction: column;
 }
 .workspace-account-name strong {
+  display: block;
+  min-width: 0;
   font-size: 13.5px;
   font-weight: 650;
   line-height: 1.25;
@@ -72,7 +75,8 @@
   flex: none;
 }
 .lobby-logout {
-  height: 36px;
+  min-height: 44px;
+  min-width: 44px;
   padding-inline: 12px;
   border-radius: 8px;
   color: #475569;
@@ -86,10 +90,6 @@
 .lobby-logout:hover {
   background: #0a192f;
   color: #ffffff;
-}
-.lobby-logout:hover svg {
-  color: #5eead4;
-  transform: translateX(2px);
 }
 .lobby-logout:hover svg {
   color: #5eead4;
@@ -118,7 +118,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 20px;
+  gap: 18px;
   padding: 6px 12px 6px 0;
 }
 .lobby-intro-copy {
@@ -160,15 +160,16 @@
   overflow: hidden;
   flex: 1;
   min-height: 210px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: #0a192f;
   border: 1px solid #d8e4e7;
+  box-shadow: 0 14px 30px -24px rgba(10, 25, 47, 0.5);
 }
 .lobby-visual::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("../../assets/lobby/workboat.webp") 62% 52% / cover no-repeat;
+  background: url("../../assets/lobby/workboat.webp") 60% 50% / cover no-repeat;
   transform-origin: 60% 50%;
 }
 .lobby-intro-meta {
@@ -207,6 +208,7 @@
 .lobby-tile {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -240,15 +242,15 @@
 .lobby-tile-image {
   position: absolute;
   inset: 0 0 0 auto;
-  width: 54%;
+  width: 55%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.55;
+  opacity: 0.48;
   pointer-events: none;
-  mask-image: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.6) 36%, #000 100%);
+  mask-image: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.48) 38%, #000 100%);
   transition: opacity 0.35s ease;
 }
-.lobby-tile:hover .lobby-tile-image { opacity: 0.68; }
+.lobby-tile:hover .lobby-tile-image { opacity: 0.6; }
 
 .lobby-tile-head {
   display: flex;
@@ -319,7 +321,8 @@
   max-width: 34ch;
   font-size: 14px;
   line-height: 1.55;
-  color: #cbd5e1;
+  color: #e2e8f0;
+  text-shadow: 0 1px 8px rgba(10, 25, 47, 0.8);
 }
 .lobby-tile-foot {
   display: flex;
@@ -396,9 +399,18 @@
   .lobby-visual::before { animation: lobby-photo-drift 32s ease-in-out infinite alternate; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .lobby-tile, .lobby-tile::after, .lobby-tile-image, .lobby-tile-icon,
+  .lobby-tile-pill, .lobby-tile-pill-arrow, .lobby-logout, .lobby-logout svg {
+    transition: none;
+  }
+  .lobby-tile:hover .lobby-tile-icon, .lobby-tile:hover .lobby-tile-pill-arrow,
+  .lobby-logout:hover svg { transform: none; }
+}
+
 @keyframes lobby-photo-drift {
   from { transform: scale(1); }
-  to { transform: scale(1.07); }
+  to { transform: scale(1.035); }
 }
 
 @media (max-width: 960px) {
@@ -412,7 +424,7 @@
 
 @media (max-width: 600px) {
   .workspace-bar-inner, .workspace-main { width: calc(100% - 32px); }
-  .workspace-bar-inner { min-height: 62px; }
+  .workspace-bar-inner { min-height: 62px; gap: 8px; }
   .workspace-brand img { width: 86px; }
   .workspace-brand-rule, .workspace-brand-label { display: none; }
   .workspace-account { gap: 8px; }
@@ -428,11 +440,10 @@
   .lobby-grid > :last-child:nth-child(odd) { grid-column: auto; }
   .lobby-tile { min-height: 196px; padding: 22px; }
   .lobby-tile-body h3 { font-size: 20px; }
-  .lobby-tile-ghost { font-size: 78px; right: 14px; bottom: -10px; }
 }
 
 @media (max-width: 420px) {
-  .workspace-account-name { max-width: 84px; }
+  .workspace-account-name { max-width: 72px; }
   .lobby-logout { padding-inline: 10px; }
   .lobby-logout-label { display: none; }
 }
