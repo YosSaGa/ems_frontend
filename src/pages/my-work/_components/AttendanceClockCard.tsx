@@ -10,6 +10,7 @@ import { useClockStatus, useClockIn, useClockOut } from "@/api/attendance.ts";
 import { ApiError } from "@/api/client.ts";
 import { getGeolocation } from "@/lib/geolocation.ts";
 import { formatDateTime } from "@/lib/datetime.ts";
+import { cn } from "@/lib/utils.ts";
 
 // Captures real browser GPS (navigator.geolocation) when available, plus
 // photo evidence via PhotoCaptureField (POST /storage/uploads -->
@@ -90,11 +91,27 @@ export function AttendanceClockCard({
   const isPending = clockIn.isPending || clockOut.isPending || locating;
 
   return (
-    <Card>
+    <Card className={cn(status?.clockedIn && "border-l-4 border-l-[#0f766e]")}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Clock4 className="w-4 h-4" />
-          Attendance
+        <CardTitle className="flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0f766e]/10 text-[#0f766e]">
+              <Clock4 className="w-4 h-4" />
+            </span>
+            <span>Attendance</span>
+          </span>
+          {!isLoading && (
+            <span
+              className={cn(
+                "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                status?.clockedIn
+                  ? "bg-emerald-500/10 text-emerald-700"
+                  : "bg-[#f1f5f9] text-[#475569]",
+              )}
+            >
+              {status?.clockedIn ? "Clocked in" : "Not clocked in"}
+            </span>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">

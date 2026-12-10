@@ -24,7 +24,7 @@ export default function CompensationPage() {
   const [formOpen, setFormOpen] = useState(false);
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-w-4xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto space-y-6">
       <PageHeader
         title="Compensation"
         description="Append-only salary history -- a raise is a new row with a later effective date, never an edit to an old one."
@@ -38,23 +38,56 @@ export default function CompensationPage() {
         }
       />
 
-      <div className="max-w-sm space-y-1.5">
-        <Select value={employeeId || undefined} onValueChange={setEmployeeId}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Choose an employee" />
-          </SelectTrigger>
-          <SelectContent>
-            {(teamMembers ?? []).map((m) => (
-              <SelectItem key={m.id} value={m.id}>
-                {m.name} — {m.role}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="cirrus-filters flex flex-wrap items-center gap-3">
+        <span className="text-xs font-semibold uppercase tracking-wider text-[#475569]">Employee</span>
+        <div className="w-full max-w-sm">
+          <Select value={employeeId || undefined} onValueChange={setEmployeeId}>
+            <SelectTrigger className="w-full" aria-label="Choose an employee">
+              <SelectValue placeholder="Choose an employee" />
+            </SelectTrigger>
+            <SelectContent>
+              {(teamMembers ?? []).map((m) => (
+                <SelectItem key={m.id} value={m.id}>
+                  {m.name} — {m.role}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
+
+      {employeeId && !isLoading && history && history.length > 0 && (
+        <div className="cirrus-summary" aria-label="Compensation summary">
+          <div>
+            <span>Current Base Salary</span>
+            <strong className="cirrus-summary-accent">
+              {current ? Number(current.baseSalary).toLocaleString() : "—"}
+            </strong>
+          </div>
+          <div>
+            <span>Payment Frequency</span>
+            <strong className="capitalize">{current?.paymentFrequency ?? "—"}</strong>
+          </div>
+          <div>
+            <span>History Records</span>
+            <strong>{history.length.toLocaleString()}</strong>
+          </div>
+        </div>
+      )}
 
       <Card>
         <CardContent className="p-0">
+          {employeeId && !isLoading && history && history.length > 0 && (
+            <div className="cirrus-list-heading">
+              <div>
+                <h2>Salary History</h2>
+                <p>Effective-dated compensation records for this employee.</p>
+              </div>
+              <span aria-live="polite">
+                {history.length.toLocaleString()} {history.length === 1 ? "record" : "records"}
+              </span>
+            </div>
+          )}
           {!employeeId ? (
             <Empty>
               <EmptyHeader>
@@ -95,13 +128,13 @@ export default function CompensationPage() {
               <TableBody>
                 {history.map((c) => (
                   <TableRow key={c.id}>
-                    <TableCell className="font-medium">
+                    <TableCell className="font-medium tabular-nums">
                       {c.effectiveDate}
                       {current?.id === c.id && <StatusBadge value="active" className="ml-2" />}
                     </TableCell>
                     <TableCell className="text-sm">{c.compensationType}</TableCell>
-                    <TableCell>{Number(c.baseSalary).toLocaleString()}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{c.paymentFrequency}</TableCell>
+                    <TableCell className="font-semibold text-[#0b1e36] tabular-nums">{Number(c.baseSalary).toLocaleString()}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground capitalize">{c.paymentFrequency}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{c.notes ?? "—"}</TableCell>
                   </TableRow>
                 ))}

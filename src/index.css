@@ -31,8 +31,9 @@
   --container-7xl: 100rem; /* 1600px, was 80rem/1280px */
 
   --font-sans:
-    "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
-    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    "Plus Jakarta Sans", "Noto Sans Thai", "Inter", ui-sans-serif, system-ui,
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+    "Noto Color Emoji";
   --font-mono:
     "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
@@ -71,6 +72,12 @@
   --color-status-notstarted-tint: var(--status-notstarted-tint);
   --color-status-overdue: var(--status-overdue);
   --color-status-overdue-tint: var(--status-overdue-tint);
+  --color-status-danger: var(--status-danger);
+  --color-status-danger-foreground: #ffffff;
+  --color-status-success: var(--status-success);
+  --color-status-success-foreground: #ffffff;
+  --color-status-warning: var(--status-warning);
+  --color-status-warning-foreground: #1a1203;
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -199,6 +206,9 @@
   --status-notstarted-tint: #eef1f3;
   --status-overdue: #d64545;
   --status-overdue-tint: #fbeaea;
+  --status-danger: #d1293d;
+  --status-success: #16794f;
+  --status-warning: #b4740a;
   --shadow-card:
     0 1px 2px rgba(22, 33, 43, 0.04), 0 1px 8px rgba(22, 33, 43, 0.04);
   --border: #e3e9ec;
@@ -257,6 +267,7 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "tnum" 1;
   }
 }
 

@@ -33,7 +33,7 @@ export default function WorkingSchedulesPage() {
   const [formOpen, setFormOpen] = useState(false);
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-w-4xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto space-y-6">
       <PageHeader
         title={canSeeAll ? "Working Schedules" : "My Working Schedule"}
         description="Working days/week and hours/day per employee -- the basis for Expected Hours, Overtime, and Absence in payroll. Append-only: a change is a new row, never an edit."
@@ -49,24 +49,61 @@ export default function WorkingSchedulesPage() {
       />
 
       {canSeeAll && (
-        <div className="max-w-sm space-y-1.5">
-          <Select value={pickedEmployeeId || undefined} onValueChange={setPickedEmployeeId}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Choose an employee" />
-            </SelectTrigger>
-            <SelectContent>
-              {(teamMembers ?? []).map((m) => (
-                <SelectItem key={m.id} value={m.id}>
-                  {m.name} — {m.role}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="cirrus-filters flex flex-wrap items-center gap-3">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#475569]">Employee</span>
+          <div className="w-full max-w-sm">
+            <Select value={pickedEmployeeId || undefined} onValueChange={setPickedEmployeeId}>
+              <SelectTrigger className="w-full" aria-label="Choose an employee">
+                <SelectValue placeholder="Choose an employee" />
+              </SelectTrigger>
+              <SelectContent>
+                {(teamMembers ?? []).map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.name} — {m.role}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      )}
+
+      {employeeId && !isLoading && history && history.length > 0 && (
+        <div className="cirrus-summary" aria-label="Working schedule summary">
+          <div>
+            <span>Working Days / Week</span>
+            <strong>{current?.workingDaysPerWeek ?? history[0].workingDaysPerWeek}</strong>
+          </div>
+          <div>
+            <span>Hours / Day</span>
+            <strong className="cirrus-summary-accent">
+              {Number(current?.hoursPerDay ?? history[0].hoursPerDay).toFixed(2)}h
+            </strong>
+          </div>
+          <div>
+            <span>Clock Times</span>
+            <strong className="!text-xl sm:!text-2xl tabular-nums">
+              {(current ?? history[0]).startTime && (current ?? history[0]).endTime
+                ? `${(current ?? history[0]).startTime!.slice(0, 5)}–${(current ?? history[0]).endTime!.slice(0, 5)}`
+                : "—"}
+            </strong>
+          </div>
         </div>
       )}
 
       <Card>
         <CardContent className="p-0">
+          {employeeId && !isLoading && history && history.length > 0 && (
+            <div className="cirrus-list-heading">
+              <div>
+                <h2>Schedule History</h2>
+                <p>Effective-dated working schedule versions.</p>
+              </div>
+              <span aria-live="polite">
+                {history.length.toLocaleString()} {history.length === 1 ? "version" : "versions"}
+              </span>
+            </div>
+          )}
           {!employeeId ? (
             <Empty>
               <EmptyHeader>
@@ -110,14 +147,14 @@ export default function WorkingSchedulesPage() {
               <TableBody>
                 {history.map((s) => (
                   <TableRow key={s.id}>
-                    <TableCell className="font-medium">
+                    <TableCell className="font-medium tabular-nums">
                       {s.effectiveDate}
                       {current?.id === s.id && <StatusBadge value="active" className="ml-2" />}
                     </TableCell>
-                    <TableCell>{s.workingDaysPerWeek}</TableCell>
-                    <TableCell>{Number(s.hoursPerDay).toFixed(2)}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{s.startTime && s.endTime ? `${s.startTime.slice(0, 5)}–${s.endTime.slice(0, 5)}` : "—"}</TableCell>
-                    <TableCell className="text-muted-foreground">{((s.workingDaysPerWeek / 7) * 30.44 * Number(s.hoursPerDay)).toFixed(1)}h</TableCell>
+                    <TableCell className="tabular-nums">{s.workingDaysPerWeek}</TableCell>
+                    <TableCell className="tabular-nums font-semibold text-[#0b1e36]">{Number(s.hoursPerDay).toFixed(2)}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground tabular-nums">{s.startTime && s.endTime ? `${s.startTime.slice(0, 5)}–${s.endTime.slice(0, 5)}` : "—"}</TableCell>
+                    <TableCell className="text-muted-foreground tabular-nums">{((s.workingDaysPerWeek / 7) * 30.44 * Number(s.hoursPerDay)).toFixed(1)}h</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{s.notes ?? "—"}</TableCell>
                   </TableRow>
                 ))}

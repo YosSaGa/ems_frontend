@@ -1,11 +1,13 @@
 
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ShieldCheck, Plus } from "lucide-react";
+import { Building2, Lock, ShieldCheck, Plus, Search } from "lucide-react";
+import { StatCard, StatStrip } from "@/components/shared/StatCard.tsx";
 
 import { PageHeader } from "@/components/layout/PageHeader.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
+import { Input } from "@/components/ui/input.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import {
@@ -67,20 +69,49 @@ export default function RolesPage() {
   const preselectedDepartmentName = searchParams.get("departmentName");
 
   const [formOpen, setFormOpen] = useState(() => !!preselectedDepartmentId);
+  const [search, setSearch] = useState("");
 
-  const departmentName = (departmentId: string | null) =>
-    departments?.find((d) => d.id === departmentId)?.name ?? "—";
+  const departmentName = useCallback(
+    (departmentId: string | null) =>
+      departments?.find((d) => d.id === departmentId)?.name ?? "—",
+    [departments],
+  );
 
   // [Company/department/role rules, claude_prompt.txt] Part 1.3: "shows
   // the company of each department role (derived through its
   // department) and shows system roles as having none." Derived
   // entirely client-side from data this page already fetches -- no
   // backend change needed for this.
-  const companyName = (departmentId: string | null) => {
-    const department = departments?.find((d) => d.id === departmentId);
-    if (!department) return "—";
-    return companies?.find((c) => c.id === department.companyId)?.name ?? "—";
-  };
+  const companyName = useCallback(
+    (departmentId: string | null) => {
+      const department = departments?.find((d) => d.id === departmentId);
+      if (!department) return "—";
+      return companies?.find((c) => c.id === department.companyId)?.name ?? "—";
+    },
+    [departments, companies],
+  );
+
+  const filteredRoles = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return roles ?? [];
+    return (roles ?? []).filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        (r.description ?? "").toLowerCase().includes(q) ||
+        (!r.isSystemRole && companyName(r.departmentId).toLowerCase().includes(q)) ||
+        (!r.isSystemRole && departmentName(r.departmentId).toLowerCase().includes(q)),
+    );
+  }, [roles, search, companyName, departmentName]);
+
+  const { systemRolesCount, deptRolesCount } = useMemo(() => {
+    let sys = 0;
+    let dept = 0;
+    for (const r of roles ?? []) {
+      if (r.isSystemRole) sys += 1;
+      else dept += 1;
+    }
+    return { systemRolesCount: sys, deptRolesCount: dept };
+  }, [roles]);
 
   return (
     <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto space-y-6">
@@ -101,8 +132,42 @@ export default function RolesPage() {
         }
       />
 
+      {canView && !isLoading && !isError && roles && (
+        <StatStrip columns={3}>
+          <StatCard label="Total Roles" value={roles.length} icon={ShieldCheck} />
+          <StatCard label="Department Roles" value={deptRolesCount} icon={Building2} tone="turquoise" />
+          <StatCard label="System Roles" value={systemRolesCount} icon={Lock} />
+        </StatStrip>
+      )}
+
+      {canView && (
+        <div className="cirrus-filters flex flex-wrap items-center gap-3">
+          <div className="relative max-w-sm flex-1 min-w-[200px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              className="pl-9"
+              aria-label="Search roles"
+              placeholder="Search role, description, or department..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </div>
+      )}
+
       <Card>
         <CardContent className="p-0">
+          {canView && !isLoading && !isError && roles && (
+            <div className="cirrus-list-heading">
+              <div>
+                <h2>Roles</h2>
+                <p>Department and system roles configured in the workspace.</p>
+              </div>
+              <span aria-live="polite">
+                {filteredRoles.length.toLocaleString()} {filteredRoles.length === 1 ? "role" : "roles"}
+              </span>
+            </div>
+          )}
           {!canView ? (
             <ErrorState className="border-0">
               <ErrorStateHeader>
@@ -148,6 +213,16 @@ export default function RolesPage() {
                 </EmptyContent>
               )}
             </Empty>
+          ) : filteredRoles.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <ShieldCheck />
+                </EmptyMedia>
+                <EmptyTitle>No roles match</EmptyTitle>
+                <EmptyDescription>Try a different search term.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <Table>
               <TableHeader>
@@ -161,9 +236,9 @@ export default function RolesPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {roles.map((r) => (
+                {filteredRoles.map((r) => (
                   <TableRow key={r.id}>
-                    <TableCell className="font-medium">{r.name}</TableCell>
+                    <TableCell className="font-medium text-[#0b1e36]">{r.name}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{r.description ?? "—"}</TableCell>
                     <TableCell>
                       {r.isSystemRole ? <Badge variant="secondary">System</Badge> : <Badge variant="outline">Department</Badge>}
@@ -174,7 +249,7 @@ export default function RolesPage() {
                     <TableCell className="text-sm text-muted-foreground">
                       {r.isSystemRole ? "—" : departmentName(r.departmentId)}
                     </TableCell>
-                    <TableCell className="text-sm">{r.userCount}</TableCell>
+                    <TableCell className="text-sm tabular-nums">{r.userCount}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

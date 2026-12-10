@@ -245,7 +245,7 @@ export function PersonalSummary({ me }: { me: TeamMember }) {
           hero card; the reference keeps them as two distinct `.card`
           elements in one grid row. */}
       <div className="grid lg:grid-cols-[1.15fr_1fr] gap-4">
-        <Panel className="flex flex-col justify-center">
+        <Panel className={clockStatus?.clockedIn ? "flex flex-col justify-center border-l-4 border-l-[#0f766e]" : "flex flex-col justify-center"}>
           {isLoadingAttendance ? (
             <Skeleton className="h-8 w-64" />
           ) : (
@@ -288,7 +288,7 @@ export function PersonalSummary({ me }: { me: TeamMember }) {
                   photo evidence) still lives only on /my-work. */}
               <Link
                 to="/my-work"
-                className="group flex-shrink-0 inline-flex items-center gap-2 bg-primary text-primary-foreground text-sm font-semibold px-6 py-3.5 rounded-xl hover:opacity-90 transition-opacity"
+                className="group flex-shrink-0 inline-flex items-center gap-2 bg-primary text-primary-foreground text-sm font-semibold px-6 py-3.5 rounded-xl hover:bg-[#0d5f59] transition-colors"
               >
                 {clockStatus?.clockedIn ? "Go to My Work" : "Clock in"}
                 <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -364,7 +364,7 @@ export function PersonalSummary({ me }: { me: TeamMember }) {
         ) : (
           <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-7">
             <div className="sm:w-[90px] flex-shrink-0 text-center">
-              <div className="text-[26px] font-bold tracking-tight">{overallProgressPct !== null ? `${overallProgressPct}%` : "—"}</div>
+              <div className="text-[26px] font-bold tracking-tight tabular-nums">{overallProgressPct !== null ? `${overallProgressPct}%` : "—"}</div>
               <div className="text-[11.5px] text-muted-foreground">Overall progress</div>
             </div>
             <div className="flex-1">
@@ -434,7 +434,7 @@ export function PersonalSummary({ me }: { me: TeamMember }) {
               </button>
             </div>
           </div>
-          <p className="text-[12.5px] text-muted-foreground mb-[18px]">{weekTotalHours}h this week</p>
+          <p className="text-[12.5px] text-muted-foreground mb-[18px] tabular-nums">{weekTotalHours}h this week</p>
 
           <div className="flex-1 flex gap-2 min-h-[120px]">
             {/* Y axis -- hour scale, 0 / half / max, aligned to the chart
@@ -460,7 +460,7 @@ export function PersonalSummary({ me }: { me: TeamMember }) {
                     {last7Days.map((d) => (
                       <div key={d.key} className="flex-1 h-full flex items-end justify-center">
                         <div
-                          className={`w-full max-w-[42px] rounded-t-[6px] bg-primary ${d.key === today ? "opacity-100" : "opacity-[0.85]"}`}
+                          className={`w-full max-w-[42px] rounded-t-[6px] bg-primary transition-opacity hover:opacity-100 ${d.key === today ? "opacity-100" : "opacity-[0.85]"}`}
                           style={{ height: `${(d.total / yAxisMax) * 100}%` }}
                           title={`${round1(d.total)}h`}
                         />

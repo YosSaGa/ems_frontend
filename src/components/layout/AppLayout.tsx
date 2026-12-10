@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
-import { ChevronDown, Cloud, Menu, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, Cloud, Menu, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils.ts";
 import { NAV_GROUPS, DASHBOARD_ITEM } from "@/components/layout/nav-config.ts";
@@ -10,12 +10,13 @@ import Breadcrumbs from "@/components/layout/Breadcrumbs.tsx";
 import { useCurrentUser } from "@/contexts/current-user.tsx";
 import { requestQtHandoff } from "@/api/auth.ts";
 import { ApiError } from "@/api/client.ts";
+import "./hr-workspace.css";
 
 const QUOTATIONS_URL =
   (import.meta.env.VITE_QUOTATIONS_URL as string | undefined) ??
-  `${window.location.protocol}//${window.location.hostname}:5000`;
+  "https://quotations-maker-system.vercel.app/";
 
-const SIDEBAR_COLLAPSE_KEY = "ems.sidebar.collapsedGroups";
+const SIDEBAR_COLLAPSE_KEY = "ems.sidebar.collapsedGroups.v2";
 
 const MODULE_TINT: Record<string, string> = {
   "my-work": "bg-teal-500/10",
@@ -27,21 +28,39 @@ const MODULE_TINT: Record<string, string> = {
   admin: "bg-slate-600/10",
 };
 
-function loadCollapsedGroups(): Set<string> {
+function loadCollapsedGroups(pathname: string): Set<string> {
   try {
     const raw = localStorage.getItem(SIDEBAR_COLLAPSE_KEY);
-    return raw ? new Set(JSON.parse(raw)) : new Set();
+    if (raw) return new Set(JSON.parse(raw));
   } catch {
-    return new Set();
+    /* ignore */
   }
+  return new Set(
+    NAV_GROUPS.filter(
+      (g) => !g.items.some((item) => pathname === item.path || pathname.startsWith(`${item.path}/`)),
+    ).map((g) => g.id),
+  );
 }
 
 export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsedGroups, setCollapsedGroups] =
-    useState<Set<string>>(loadCollapsedGroups);
-  const [handoffPending, setHandoffPending] = useState(false);
   const location = useLocation();
+  const [collapsedGroups, setCollapsedGroups] =
+    useState<Set<string>>(() => loadCollapsedGroups(location.pathname));
+  const [handoffPending, setHandoffPending] = useState(false);
+  const isHrPage = location.pathname.startsWith("/hr/");
+  const isDashboardPage = location.pathname === "/dashboard" || location.pathname.startsWith("/dashboard/");
+  const isExchangeRatesPage = location.pathname === "/exchange-rates" || location.pathname.startsWith("/exchange-rates/");
+  const isAdminUsersPage = location.pathname === "/admin/users" || location.pathname.startsWith("/admin/users/");
+  const isAdminRolesPage = location.pathname === "/admin/roles" || location.pathname.startsWith("/admin/roles/");
+  const isClientsPage = location.pathname === "/clients" || location.pathname.startsWith("/clients/");
+  const isMyWorkPage =
+    location.pathname === "/my-work" ||
+    location.pathname.startsWith("/my-work/") ||
+    location.pathname === "/reports" ||
+    location.pathname.startsWith("/reports/") ||
+    location.pathname === "/job-parts" ||
+    location.pathname.startsWith("/job-parts/");
   const { token, hasPermission } = useCurrentUser();
 
   // [One people page] The one deliberate exception to "this app has never
@@ -81,23 +100,25 @@ export default function AppLayout() {
   const isActive = (path: string) =>
     location.pathname === path || location.pathname.startsWith(`${path}/`);
 
-  const SidebarContent = ({ onNavigate }: { onNavigate?: () => void }) => (
-    <div className="flex h-full flex-col bg-[#f3f7f8] text-[#1a2430]">
+  const renderSidebarContent = (onNavigate?: () => void) => (
+    <div className="app-sidebar flex h-full flex-col bg-[#f3f7f8] text-[#1a2430]">
       {/* Brand */}
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
         <Link
           to={DASHBOARD_ITEM.path}
           onClick={onNavigate}
+          data-active={isActive(DASHBOARD_ITEM.path) || undefined}
+          aria-current={isActive(DASHBOARD_ITEM.path) ? "page" : undefined}
           className="flex min-w-0 items-center gap-3"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-sm">
+          <div className="app-sidebar-brand-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-sm">
             <Cloud className="h-4 w-4" strokeWidth={2.25} />
           </div>
           <div className="min-w-0">
-            <div className="truncate text-[15px] font-semibold tracking-tight text-[#13202b]">
+            <div className="app-sidebar-brand-name truncate text-[15px] font-semibold tracking-tight text-[#13202b]">
               Cirrus
             </div>
-            <div className="truncate text-[11px] font-medium text-teal-700/70">
+            <div className="app-sidebar-brand-subtitle truncate text-[11px] font-medium text-teal-700/70">
               Enterprise EMS
             </div>
           </div>
@@ -107,7 +128,7 @@ export default function AppLayout() {
           <button
             type="button"
             onClick={onNavigate}
-            className="rounded-lg p-1.5 text-[#5c6b79] transition hover:bg-white/80 md:hidden"
+            className="app-sidebar-close rounded-lg p-1.5 text-[#5c6b79] transition hover:bg-white/80 md:hidden"
             aria-label="Close menu"
           >
             <X className="h-4 w-4" />
@@ -115,13 +136,20 @@ export default function AppLayout() {
         )}
       </div>
 
+      {isHrPage && (
+        <Link to="/lobby" onClick={onNavigate} className="hr-back-link">
+          <ArrowLeft size={15} aria-hidden="true" />
+          All applications
+        </Link>
+      )}
+
       {/* Dashboard */}
       <div className="px-3 pb-2">
         <Link
           to={DASHBOARD_ITEM.path}
           onClick={onNavigate}
           className={cn(
-            "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition",
+            "app-sidebar-dashboard flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition",
             isActive(DASHBOARD_ITEM.path)
               ? "bg-teal-600 text-white shadow-sm"
               : "text-[#3d4f5c] hover:bg-white/70",
@@ -132,7 +160,7 @@ export default function AppLayout() {
         </Link>
       </div>
 
-      <div className="mx-4 mb-1 h-px bg-[#dce5ea]" />
+      <div className="app-sidebar-divider mx-4 mb-1 h-px bg-[#dce5ea]" />
 
       {/* Modules */}
       <nav className="flex-1 space-y-3 overflow-y-auto px-3 py-2">
@@ -146,8 +174,10 @@ export default function AppLayout() {
           return (
             <div
               key={group.id}
+              data-collapsed={collapsed || undefined}
+              data-has-active={hasActiveChild || undefined}
               className={cn(
-                "overflow-hidden rounded-2xl border transition",
+                "app-sidebar-group overflow-hidden rounded-2xl border transition",
                 collapsed
                   ? "border-transparent"
                   : "border-[#e2ebef] bg-white shadow-sm shadow-[#16212b]/[0.03]",
@@ -157,14 +187,14 @@ export default function AppLayout() {
                 type="button"
                 onClick={() => toggleGroup(group.id)}
                 className={cn(
-                  "flex w-full items-center gap-2 px-3 py-2.5 text-left transition",
+                  "app-sidebar-group-button flex w-full items-center gap-2 px-3 py-2.5 text-left transition",
                   collapsed ? "rounded-2xl hover:bg-white/80" : tint,
                 )}
                 aria-expanded={!collapsed}
               >
                 <span
                   className={cn(
-                    "min-w-0 flex-1 truncate text-[11px] font-bold uppercase tracking-[0.08em]",
+                    "app-sidebar-group-label min-w-0 flex-1 truncate text-[11px] font-bold uppercase tracking-[0.08em]",
                     hasActiveChild ? "text-[#16212b]" : "text-[#5c6b79]",
                   )}
                 >
@@ -181,132 +211,147 @@ export default function AppLayout() {
                 />
               </button>
 
-              {!collapsed && (
-                <ul className="space-y-0.5 px-2 pb-2">
-                  {group.items.map((item) => {
-                    const active = isActive(item.path);
-                    const className = cn(
-                      "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] transition",
-                      active
-                        ? "bg-[#e8f6f4] font-medium text-teal-800"
-                        : "text-[#3d4f5c] hover:bg-[#f4f8f9]",
-                      !item.functional && "opacity-45",
-                    );
+              <div
+                className="app-sidebar-group-body"
+                data-collapsed={collapsed || undefined}
+                aria-hidden={collapsed || undefined}
+              >
+                <div className="app-sidebar-group-body-inner">
+                  <ul className="space-y-0.5 px-2 py-2">
+                    {group.items.map((item) => {
+                      const active = isActive(item.path);
+                      const className = cn(
+                        "app-sidebar-link flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] transition",
+                        active
+                          ? "bg-[#e8f6f4] font-medium text-teal-800"
+                          : "text-[#3d4f5c] hover:bg-[#f4f8f9]",
+                        !item.functional && "opacity-45",
+                      );
 
-                    const body = (
-                      <>
-                        <span
-                          className={cn(
-                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition",
-                            active
-                              ? "bg-teal-600 text-white shadow-sm"
-                              : "bg-[#eef3f5] text-[#5c6b79]",
-                          )}
-                        >
-                          <item.icon className="h-3.5 w-3.5" />
-                        </span>
-                        <span className="min-w-0 flex-1 truncate leading-none">
-                          {item.label}
-                        </span>
-                        {!item.functional && (
-                          <span className="rounded-md bg-[#eef1f3] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#8b98a4]">
-                            Soon
+                      const body = (
+                        <>
+                          <span
+                            className={cn(
+                              "app-sidebar-link-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition",
+                              active
+                                ? "bg-teal-600 text-white shadow-sm"
+                                : "bg-[#eef3f5] text-[#5c6b79]",
+                            )}
+                          >
+                            <item.icon className="h-3.5 w-3.5" />
                           </span>
-                        )}
-                      </>
-                    );
+                          <span className="min-w-0 flex-1 truncate leading-none">
+                            {item.label}
+                          </span>
+                          {!item.functional && (
+                            <span className="app-sidebar-soon rounded-md bg-[#eef1f3] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#8b98a4]">
+                              Soon
+                            </span>
+                          )}
+                        </>
+                      );
 
-                    if (item.external) {
+                      if (item.external) {
+                        return (
+                          <li key={item.path}>
+                            <a
+                              data-active={active || undefined}
+                              href={QUOTATIONS_URL}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-disabled={handoffPending}
+                              onClick={async (e) => {
+                                e.preventDefault();
+                                if (handoffPending) return;
+
+                                // No local session at all -- nothing to hand
+                                // off, fall back to a plain (unauthenticated)
+                                // navigation in a new tab.
+                                if (!token) {
+                                  onNavigate?.();
+                                  window.open(QUOTATIONS_URL, "_blank", "noopener,noreferrer");
+                                  return;
+                                }
+
+                                // Open the tab synchronously inside the click
+                                // handler so browser popup blockers don't
+                                // block navigation after awaiting the backend.
+                                const popup = window.open("about:blank", "_blank");
+                                if (popup) popup.opener = null;
+
+                                setHandoffPending(true);
+                                try {
+                                  const { handoffToken } = await requestQtHandoff();
+                                  const targetUrl = `${QUOTATIONS_URL}#sso=${encodeURIComponent(handoffToken)}`;
+                                  onNavigate?.();
+                                  if (popup) {
+                                    popup.location.href = targetUrl;
+                                  } else {
+                                    window.open(targetUrl, "_blank", "noopener,noreferrer");
+                                  }
+                                } catch (err) {
+                                  popup?.close();
+                                  toast.error(
+                                    err instanceof ApiError
+                                      ? err.message
+                                      : "Could not open Quotations — please try again.",
+                                  );
+                                } finally {
+                                  setHandoffPending(false);
+                                }
+                              }}
+                              className={cn(className, handoffPending && "pointer-events-none opacity-60")}
+                            >
+                              {body}
+                            </a>
+                          </li>
+                        );
+                      }
+
                       return (
                         <li key={item.path}>
-                          <a
-                            href={QUOTATIONS_URL}
-                            aria-disabled={handoffPending}
-                            onClick={async (e) => {
-                              e.preventDefault();
-                              if (handoffPending) return;
-
-                              // No local session at all -- nothing to hand
-                              // off, fall back to a plain (unauthenticated)
-                              // navigation exactly as before.
-                              if (!token) {
-                                onNavigate?.();
-                                window.location.href = QUOTATIONS_URL;
-                                return;
-                              }
-
-                              // claude_prompt.txt (v202 -- "Secure SSO
-                              // Handoff & Session Lifecycle
-                              // Implementation"): request a fresh,
-                              // purpose-specific handoff credential from
-                              // the backend instead of reading/forwarding
-                              // this tab's own EMS token -- never logged,
-                              // and navigation only happens once the
-                              // backend has actually issued one.
-                              setHandoffPending(true);
-                              try {
-                                const { handoffToken } = await requestQtHandoff();
-                                onNavigate?.();
-                                window.location.href = `${QUOTATIONS_URL}#sso=${encodeURIComponent(handoffToken)}`;
-                              } catch (err) {
-                                toast.error(
-                                  err instanceof ApiError
-                                    ? err.message
-                                    : "Could not open Quotations — please try again.",
-                                );
-                              } finally {
-                                setHandoffPending(false);
-                              }
-                            }}
-                            className={cn(className, handoffPending && "pointer-events-none opacity-60")}
+                          <Link
+                            data-active={active || undefined}
+                            aria-current={active ? "page" : undefined}
+                            to={item.path}
+                            onClick={onNavigate}
+                            className={className}
                           >
                             {body}
-                          </a>
+                          </Link>
                         </li>
                       );
-                    }
-
-                    return (
-                      <li key={item.path}>
-                        <Link
-                          to={item.path}
-                          onClick={onNavigate}
-                          className={className}
-                        >
-                          {body}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+                    })}
+                  </ul>
+                </div>
+              </div>
             </div>
           );
         })}
       </nav>
 
-      <div className="shrink-0 border-t border-[#e2ebef] bg-white/60 p-2 backdrop-blur">
+      <div className="app-sidebar-user shrink-0 border-t border-[#e2ebef] bg-white/60 p-2 backdrop-blur">
         <CurrentUserSelector />
       </div>
     </div>
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className={cn("app-themed flex h-screen overflow-hidden bg-background", (isHrPage || isMyWorkPage || isDashboardPage || isExchangeRatesPage || isAdminUsersPage || isAdminRolesPage || isClientsPage) && "hr-workspace")}>
       <aside className="hidden w-[260px] shrink-0 border-r border-[#e2ebef] md:block">
-        <SidebarContent />
+        {renderSidebarContent()}
       </aside>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
           <button
             type="button"
-            className="absolute inset-0 bg-[#13202b]/45"
+            className="app-mobile-scrim absolute inset-0 bg-[#13202b]/45"
             aria-label="Close menu"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="absolute inset-y-0 left-0 flex w-[min(300px,90vw)] flex-col bg-[#f3f7f8] shadow-2xl">
-            <SidebarContent onNavigate={() => setMobileOpen(false)} />
+          <aside className="app-mobile-drawer absolute inset-y-0 left-0 flex w-[min(300px,90vw)] flex-col bg-[#f3f7f8] shadow-2xl">
+            {renderSidebarContent(() => setMobileOpen(false))}
           </aside>
         </div>
       )}
@@ -317,6 +362,8 @@ export default function AppLayout() {
             variant="ghost"
             size="icon"
             className="h-9 w-9"
+            aria-label="Open menu"
+            aria-expanded={mobileOpen}
             onClick={() => setMobileOpen(true)}
           >
             <Menu className="h-5 w-5" />

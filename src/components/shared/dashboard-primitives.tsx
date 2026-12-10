@@ -38,7 +38,7 @@ export function SectionLabel({ children }: { children: ReactNode }) {
 // sand-tinted panels, and this round's own Needs Attention band) -- those
 // are meaningfully colored for a semantic reason, not decoration.
 export function Panel({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("rounded-xl border border-border bg-card shadow-[var(--shadow-card)] px-[22px] py-5", className)}>{children}</div>;
+  return <div data-slot="dashboard-panel" className={cn("rounded-xl border border-border bg-card shadow-[0_1px_3px_#0a192f0a] px-[22px] py-5", className)}>{children}</div>;
 }
 
 export function StatusDot({ active }: { active: boolean }) {

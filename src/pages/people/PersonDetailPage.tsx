@@ -121,7 +121,7 @@ export default function PersonDetailPage() {
 
   if (isLoading || !person) {
     return (
-      <div className="p-4 sm:p-6 md:p-8 max-w-5xl mx-auto space-y-6">
+      <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto space-y-6">
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-40 w-full rounded-lg" />
       </div>
@@ -135,8 +135,8 @@ export default function PersonDetailPage() {
   const canDelete = person.isEmployee ? canDeleteEmployee : canDeleteLogin;
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-w-5xl mx-auto space-y-6">
-      <Link to="/admin/users" className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
+    <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto space-y-6">
+      <Link to="/admin/users" className="text-sm font-medium text-[#475569] hover:text-[#0b1e36] transition-colors inline-flex items-center gap-1.5">
         <ArrowLeft className="w-3.5 h-3.5" />
         Users
       </Link>
@@ -194,12 +194,12 @@ export default function PersonDetailPage() {
         </CardHeader>
         <CardContent className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
           <div>
-            <div className="text-muted-foreground text-xs">Email</div>
-            <div>{person.email ?? "—"}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">Email</div>
+            <div className="font-medium text-[#0b1e36] mt-0.5">{person.email ?? "—"}</div>
           </div>
           <div>
-            <div className="text-muted-foreground text-xs">Phone</div>
-            <div>{employee?.phone ?? person.user?.phone ?? "—"}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">Phone</div>
+            <div className="font-medium text-[#0b1e36] mt-0.5 tabular-nums">{employee?.phone ?? person.user?.phone ?? "—"}</div>
           </div>
           {
             // [One person, one set of fields, claude_prompt.txt] decision
@@ -210,37 +210,37 @@ export default function PersonDetailPage() {
             // person too as of v43, not the employee-only `employee` object.
           }
           <div>
-            <div className="text-muted-foreground text-xs">Job Title</div>
-            <div>{person.jobTitle ?? "—"}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">Job Title</div>
+            <div className="font-medium text-[#0b1e36] mt-0.5">{person.jobTitle ?? "—"}</div>
           </div>
           <div>
-            <div className="text-muted-foreground text-xs">Department</div>
-            <div>{person.department ?? "—"}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">Department</div>
+            <div className="font-medium text-[#0b1e36] mt-0.5">{person.department ?? "—"}</div>
           </div>
           <div>
-            <div className="text-muted-foreground text-xs">Employment Type</div>
-            <div className="capitalize">{person.employmentType?.replace(/_/g, " ") ?? "—"}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">Employment Type</div>
+            <div className="font-medium text-[#0b1e36] mt-0.5 capitalize">{person.employmentType?.replace(/_/g, " ") ?? "—"}</div>
           </div>
           <div>
-            <div className="text-muted-foreground text-xs">Start Date</div>
-            <div>{person.startDate ?? "—"}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">Start Date</div>
+            <div className="font-medium text-[#0b1e36] mt-0.5 tabular-nums">{person.startDate ?? "—"}</div>
           </div>
           <div>
-            <div className="text-muted-foreground text-xs">Address</div>
-            <div>{person.address ?? "—"}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">Address</div>
+            <div className="font-medium text-[#0b1e36] mt-0.5">{person.address ?? "—"}</div>
           </div>
           <div>
-            <div className="text-muted-foreground text-xs">Location</div>
-            <div>{[person.city, person.country].filter(Boolean).join(", ") || "—"}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">Location</div>
+            <div className="font-medium text-[#0b1e36] mt-0.5">{[person.city, person.country].filter(Boolean).join(", ") || "—"}</div>
           </div>
           {person.employeeCode != null && (
             <div>
-              <div className="text-muted-foreground text-xs">Employee Code</div>
-              <div>{person.employeeCode}</div>
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">Employee Code</div>
+              <div className="font-medium text-[#0b1e36] mt-0.5 tabular-nums">{person.employeeCode}</div>
             </div>
           )}
           <div>
-            <div className="text-muted-foreground text-xs">Login</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">Login</div>
             {person.canLogin ? (
               <div className="flex items-center gap-1.5">
                 <span>{person.email ?? person.id}</span>

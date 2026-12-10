@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { CalendarClock, ChevronDown, ChevronRight, MapPin, Camera } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
@@ -13,6 +13,7 @@ import { useCurrentWorkingSchedule } from "@/api/working-schedules.ts";
 import { photoUrl } from "@/api/storage.ts";
 import { formatTime } from "@/lib/datetime.ts";
 import { useCurrentUser } from "@/contexts/current-user.tsx";
+import { cn } from "@/lib/utils.ts";
 
 // [Attendance-vs-schedule display] `startTime`/`endTime` are nullable on
 // hr.working_schedules (§33 -- a schedule without them still works for
@@ -112,32 +113,73 @@ export default function AttendancePage() {
   const { data: records, isLoading } = useAttendanceRecords(employeeId || undefined);
   const [expandedDate, setExpandedDate] = useState<string | null>(null);
 
+  const { totalHours, totalOvertime } = useMemo(() => {
+    let hours = 0;
+    let ot = 0;
+    for (const r of records ?? []) {
+      if (r.hoursWorked) hours += Number(r.hoursWorked);
+      if (r.overtimeHours) ot += Number(r.overtimeHours);
+    }
+    return { totalHours: hours, totalOvertime: ot };
+  }, [records]);
+
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-w-4xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto space-y-6">
       <PageHeader
         title={canSeeAll ? "Attendance" : "My Attendance"}
         description="Daily summaries derived from the immutable check-in/check-out log -- expand a day to see the underlying events, GPS, and photo evidence."
       />
 
       {canSeeAll && (
-        <div className="max-w-sm space-y-1.5">
-          <Select value={pickedEmployeeId || undefined} onValueChange={setPickedEmployeeId}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Choose an employee" />
-            </SelectTrigger>
-            <SelectContent>
-              {(teamMembers ?? []).map((m) => (
-                <SelectItem key={m.id} value={m.id}>
-                  {m.name} — {m.role}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="cirrus-filters flex flex-wrap items-center gap-3">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#475569]">Employee</span>
+          <div className="w-full max-w-sm">
+            <Select value={pickedEmployeeId || undefined} onValueChange={setPickedEmployeeId}>
+              <SelectTrigger className="w-full" aria-label="Choose an employee">
+                <SelectValue placeholder="Choose an employee" />
+              </SelectTrigger>
+              <SelectContent>
+                {(teamMembers ?? []).map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.name} — {m.role}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      )}
+
+      {employeeId && !isLoading && records && records.length > 0 && (
+        <div className="cirrus-summary" aria-label="Attendance summary">
+          <div>
+            <span>Recorded Days</span>
+            <strong>{records.length.toLocaleString()}</strong>
+          </div>
+          <div>
+            <span>Total Hours</span>
+            <strong className="cirrus-summary-accent">{totalHours.toFixed(1)}h</strong>
+          </div>
+          <div>
+            <span>Total Overtime</span>
+            <strong className={totalOvertime > 0 ? "cirrus-summary-warn" : undefined}>{totalOvertime.toFixed(1)}h</strong>
+          </div>
         </div>
       )}
 
       <Card>
         <CardContent className="p-0">
+          {employeeId && !isLoading && records && records.length > 0 && (
+            <div className="cirrus-list-heading">
+              <div>
+                <h2>Daily Attendance</h2>
+                <p>Click a row to inspect clock events, GPS coordinates, and photo evidence.</p>
+              </div>
+              <span aria-live="polite">
+                {records.length.toLocaleString()} {records.length === 1 ? "day" : "days"}
+              </span>
+            </div>
+          )}
           {!employeeId ? (
             <Empty>
               <EmptyHeader>
@@ -183,32 +225,43 @@ export default function AttendancePage() {
                 {records
                   .slice()
                   .sort((a, b) => (a.date < b.date ? 1 : -1))
-                  .map((r) => (
-                    <Fragment key={r.id}>
-                      <TableRow className="cursor-pointer" onClick={() => setExpandedDate(expandedDate === r.date ? null : r.date)}>
-                        <TableCell>{expandedDate === r.date ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}</TableCell>
-                        <TableCell className="font-medium">{r.date}</TableCell>
-                        <TableCell>
-                          <StatusBadge value={r.status} />
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{formatTime(r.checkInAt)}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{formatTime(r.checkOutAt)}</TableCell>
-                        <TableCell>{r.hoursWorked ? Number(r.hoursWorked).toFixed(2) : "—"}</TableCell>
-                        <TableCell>{r.overtimeHours && Number(r.overtimeHours) > 0 ? Number(r.overtimeHours).toFixed(2) : "—"}</TableCell>
-                      </TableRow>
-                      {expandedDate === r.date && (
-                        <TableRow>
-                          <TableCell />
-                          <TableCell colSpan={6} className="bg-muted/30">
-                            <div className="py-3">
-                              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Clock Events</div>
-                              <ClockEventsForDay employeeId={employeeId} date={r.date} />
-                            </div>
+                  .map((r) => {
+                    const isOpen = expandedDate === r.date;
+                    return (
+                      <Fragment key={r.id}>
+                        <TableRow
+                          className={cn("cursor-pointer", isOpen && "bg-[#0f766e]/[0.04]")}
+                          onClick={() => setExpandedDate(isOpen ? null : r.date)}
+                        >
+                          <TableCell>
+                            {isOpen ? (
+                              <ChevronDown className="w-4 h-4 text-[#0f766e]" />
+                            ) : (
+                              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                            )}
                           </TableCell>
+                          <TableCell className="font-medium tabular-nums text-[#0b1e36]">{r.date}</TableCell>
+                          <TableCell>
+                            <StatusBadge value={r.status} />
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground tabular-nums">{formatTime(r.checkInAt)}</TableCell>
+                          <TableCell className="text-xs text-muted-foreground tabular-nums">{formatTime(r.checkOutAt)}</TableCell>
+                          <TableCell className="tabular-nums font-medium text-[#0b1e36]">{r.hoursWorked ? Number(r.hoursWorked).toFixed(2) : "—"}</TableCell>
+                          <TableCell className="tabular-nums text-muted-foreground">{r.overtimeHours && Number(r.overtimeHours) > 0 ? Number(r.overtimeHours).toFixed(2) : "—"}</TableCell>
                         </TableRow>
-                      )}
-                    </Fragment>
-                  ))}
+                        {isOpen && (
+                          <TableRow className="hover:bg-transparent">
+                            <TableCell colSpan={7} className="bg-[#f8fafc] p-4 sm:p-5 border-t border-[#e2e8f0]">
+                              <div className="rounded-xl border border-[#e2e8f0] border-l-4 border-l-[#0f766e] bg-white p-4">
+                                <div className="text-xs font-semibold uppercase tracking-wide text-[#475569] mb-2">Clock Events</div>
+                                <ClockEventsForDay employeeId={employeeId} date={r.date} />
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </Fragment>
+                    );
+                  })}
               </TableBody>
             </Table>
           )}

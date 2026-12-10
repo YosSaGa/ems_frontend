@@ -240,13 +240,14 @@ export function useUserDetails(
 // GET USER ROLE ASSIGNMENTS
 // ============================================================
 
-export function useUserRoleAssignments() {
+export function useUserRoleAssignments(enabled = true) {
   return useQuery({
     queryKey: USER_ROLE_ASSIGNMENTS_KEY,
     queryFn: () =>
       apiClient.get<UserRoleAssignment[]>(
         "/user-access/users/roles",
       ),
+    enabled,
   });
 }
 

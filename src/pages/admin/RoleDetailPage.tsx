@@ -1,13 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, Pencil, Trash2, ShieldCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  Pencil,
+  Trash2,
+  ShieldCheck,
+  Layers,
+  Users,
+  Search,
+  RotateCcw,
+  Save,
+} from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Badge } from "@/components/ui/badge.tsx";
+import { Input } from "@/components/ui/input.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx";
+import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { StatCard, StatStrip } from "@/components/shared/StatCard.tsx";
+import { cn } from "@/lib/utils.ts";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -47,6 +59,7 @@ export default function RoleDetailPage() {
   const deleteRole = useDeleteRole();
 
   const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [moduleSearch, setModuleSearch] = useState("");
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -66,6 +79,38 @@ export default function RoleDetailPage() {
 
   const sortedModules = useMemo(() => [...(modules ?? [])].sort((a, b) => a.sortOrder - b.sortOrder), [modules]);
 
+  const visibleModules = useMemo(
+    () => sortedModules.filter((m) => (permissionsByModule.get(m.id)?.length ?? 0) > 0),
+    [sortedModules, permissionsByModule],
+  );
+
+  const totalPermissions = useMemo(
+    () =>
+      visibleModules.reduce(
+        (sum, m) => sum + (permissionsByModule.get(m.id)?.length ?? 0),
+        0,
+      ),
+    [visibleModules, permissionsByModule],
+  );
+
+  const activeModuleCount = useMemo(
+    () =>
+      visibleModules.filter((m) =>
+        (permissionsByModule.get(m.id) ?? []).some((p) => checked.has(p.id)),
+      ).length,
+    [visibleModules, permissionsByModule, checked],
+  );
+
+  const filteredModules = useMemo(() => {
+    const query = moduleSearch.trim().toLowerCase();
+    if (!query) return visibleModules;
+    return visibleModules.filter((m) => {
+      if (m.name.toLowerCase().includes(query)) return true;
+      const perms = permissionsByModule.get(m.id) ?? [];
+      return perms.some((p) => p.action.toLowerCase().includes(query));
+    });
+  }, [visibleModules, permissionsByModule, moduleSearch]);
+
   const isLoading = roleLoading || modulesLoading || permissionsLoading || grantedLoading;
   const isSystemRole = role?.isSystemRole ?? false;
 
@@ -84,6 +129,22 @@ export default function RoleDetailPage() {
       else next.add(permissionId);
       return next;
     });
+  };
+
+  const toggleModuleAll = (modulePermissions: Permission[]) => {
+    const allChecked = modulePermissions.every((p) => checked.has(p.id));
+    setChecked((prev) => {
+      const next = new Set(prev);
+      for (const p of modulePermissions) {
+        if (allChecked) next.delete(p.id);
+        else next.add(p.id);
+      }
+      return next;
+    });
+  };
+
+  const handleReset = () => {
+    setChecked(new Set(grantedIds ?? []));
   };
 
   const handleSave = async () => {
@@ -127,11 +188,16 @@ export default function RoleDetailPage() {
         title={role.name}
         description={role.description ?? undefined}
         actions={
-          <>
+          <div className="flex items-center gap-2 flex-wrap">
             {role.isSystemRole ? (
-              <Badge variant="secondary">System role</Badge>
+              <span className="rounded-full bg-[#0a192f] px-3 py-1 text-xs font-semibold text-white">
+                System Role
+              </span>
             ) : (
               <>
+                <span className="rounded-full bg-[#0f766e]/10 px-3 py-1 text-xs font-semibold text-[#0f766e]">
+                  Custom Role
+                </span>
                 <Button size="sm" variant="outline" onClick={() => setEditOpen(true)} className="gap-2">
                   <Pencil className="w-3.5 h-3.5" />
                   Rename
@@ -142,49 +208,148 @@ export default function RoleDetailPage() {
                 </Button>
               </>
             )}
-          </>
+          </div>
         }
       />
 
+      <StatStrip columns={3}>
+        <StatCard
+          label="Permissions Granted"
+          value={`${checked.size} / ${totalPermissions}`}
+          icon={ShieldCheck}
+          tone="turquoise"
+        />
+        <StatCard
+          label="Active Modules"
+          value={`${activeModuleCount} / ${visibleModules.length}`}
+          icon={Layers}
+          tone="success"
+        />
+        <StatCard
+          label="Assigned Users"
+          value={role.userCount}
+          icon={Users}
+        />
+      </StatStrip>
+
       {isSystemRole && (
-        <Card className="border-amber-500/30">
-          <CardContent className="pt-6 flex items-start gap-3 text-sm text-amber-700 dark:text-amber-400">
-            <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0" />
-            <p>
-              "{role.name}" is a system role -- its name and description stay fixed, and it can't be renamed or deleted.
-              Its permissions, below, are editable like any other role.
-            </p>
-          </CardContent>
-        </Card>
+        <div className="rounded-xl border border-amber-500/30 bg-amber-50/60 px-4 py-3 flex items-start gap-3 text-sm text-amber-800">
+          <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-amber-600" />
+          <p>
+            "{role.name}" is a system role — its name and description stay fixed, and it can't be renamed or deleted.
+            Its permissions below are editable like any other role.
+          </p>
+        </div>
       )}
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Permissions</CardTitle>
-          <Button size="sm" onClick={handleSave} disabled={!dirty || replacePermissions.isPending}>
-            {replacePermissions.isPending ? "Saving..." : "Save"}
-          </Button>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {sortedModules.map((module) => {
-            const modulePermissions = sortActions((permissionsByModule.get(module.id) ?? []).map((p) => p.action)).map(
-              (action) => (permissionsByModule.get(module.id) ?? []).find((p) => p.action === action)!,
-            );
-            if (modulePermissions.length === 0) return null;
-            return (
-              <div key={module.id} className="space-y-2">
-                <div className="text-sm font-semibold">{module.name}</div>
-                <div className="flex flex-wrap gap-x-6 gap-y-2">
-                  {modulePermissions.map((p) => (
-                    <label key={p.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                      <Checkbox checked={checked.has(p.id)} onCheckedChange={() => toggle(p.id)} />
-                      {actionLabel(p.action)}
-                    </label>
-                  ))}
+        <div className="border-b border-border px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-[#0b1e36]">Module Permissions</h2>
+            <p className={cn("text-xs mt-0.5", dirty ? "text-amber-700 font-medium" : "text-muted-foreground")}>
+              {dirty
+                ? "Unsaved changes — click Save Changes to apply."
+                : "Toggle individual actions or select an entire module."}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="relative w-52">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+              <Input
+                className="h-8 pl-8 text-xs"
+                aria-label="Filter modules"
+                placeholder="Filter modules..."
+                value={moduleSearch}
+                onChange={(e) => setModuleSearch(e.target.value)}
+              />
+            </div>
+            {dirty && (
+              <Button size="sm" variant="ghost" onClick={handleReset} className="gap-1.5">
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset
+              </Button>
+            )}
+            <Button
+              size="sm"
+              onClick={handleSave}
+              disabled={!dirty || replacePermissions.isPending}
+              className="gap-1.5"
+            >
+              <Save className="w-3.5 h-3.5" />
+              {replacePermissions.isPending ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
+        </div>
+        <CardContent className="p-5 space-y-4">
+          {filteredModules.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              No modules match "{moduleSearch.trim()}".
+            </p>
+          ) : (
+            filteredModules.map((module) => {
+              const rawPermissions = permissionsByModule.get(module.id) ?? [];
+              const modulePermissions = sortActions(rawPermissions.map((p) => p.action)).map(
+                (action) => rawPermissions.find((p) => p.action === action)!,
+              );
+              const grantedInModule = modulePermissions.filter((p) => checked.has(p.id)).length;
+              const allChecked = grantedInModule === modulePermissions.length;
+
+              return (
+                <div
+                  key={module.id}
+                  className="rounded-xl border border-border/80 bg-[#f8fafc]/60 p-4 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-[#0b1e36]">
+                        {module.name}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums",
+                          grantedInModule > 0
+                            ? "bg-[#0f766e]/10 text-[#0f766e]"
+                            : "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {grantedInModule}/{modulePermissions.length}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleModuleAll(modulePermissions)}
+                      className="text-xs font-medium text-[#0f766e] hover:underline"
+                    >
+                      {allChecked ? "Clear" : "Select all"}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {modulePermissions.map((p) => {
+                      const isChecked = checked.has(p.id);
+                      return (
+                        <label
+                          key={p.id}
+                          className={cn(
+                            "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm cursor-pointer select-none transition-colors",
+                            isChecked
+                              ? "border-[#0f766e]/40 bg-[#0f766e]/8 text-[#0b1e36] font-medium"
+                              : "border-border bg-white text-muted-foreground hover:border-[#0f766e]/30 hover:text-foreground",
+                          )}
+                        >
+                          <Checkbox
+                            checked={isChecked}
+                            onCheckedChange={() => toggle(p.id)}
+                          />
+                          {actionLabel(p.action)}
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </CardContent>
       </Card>
 

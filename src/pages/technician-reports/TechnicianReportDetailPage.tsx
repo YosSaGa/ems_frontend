@@ -26,8 +26,8 @@ import { formatDateTime } from "@/lib/datetime.ts";
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="text-sm font-medium">{value ?? "—"}</div>
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">{label}</div>
+      <div className="text-sm font-medium text-[#0b1e36] mt-1 tabular-nums">{value ?? "—"}</div>
     </div>
   );
 }
@@ -166,7 +166,7 @@ export default function TechnicianReportDetailPage() {
     if (!me) {
       return (
         <div className="p-4 sm:p-6 md:p-8 max-w-4xl mx-auto space-y-6">
-          <Link to="/reports" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+          <Link to="/reports" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0b1e36] transition-colors">
             <ArrowLeft className="w-4 h-4" />
             Back to Reports
           </Link>
@@ -180,7 +180,7 @@ export default function TechnicianReportDetailPage() {
     }
     return (
       <div className="p-4 sm:p-6 md:p-8 max-w-4xl mx-auto space-y-6">
-        <Link to="/reports" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <Link to="/reports" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0b1e36] transition-colors">
           <ArrowLeft className="w-4 h-4" />
           Back to Reports
         </Link>
@@ -208,7 +208,7 @@ export default function TechnicianReportDetailPage() {
   if (isNew) {
     return (
       <div className="p-4 sm:p-6 md:p-8 max-w-4xl mx-auto space-y-6">
-        <Link to="/reports" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <Link to="/reports" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0b1e36] transition-colors">
           <ArrowLeft className="w-4 h-4" />
           Back to Reports
         </Link>
@@ -281,17 +281,20 @@ export default function TechnicianReportDetailPage() {
 
   return (
     <div className="p-4 sm:p-6 md:p-8 max-w-4xl mx-auto space-y-6">
-      <Link to="/reports" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+      <Link to="/reports" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0b1e36] transition-colors">
         <ArrowLeft className="w-4 h-4" />
         Back to Reports
       </Link>
 
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight font-mono" title={report.id}>
-            {report.id.slice(0, 8).toUpperCase()}
-          </h1>
-          <p className="text-muted-foreground">
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-2xl font-bold tracking-tight font-mono" title={report.id}>
+              {report.id.slice(0, 8).toUpperCase()}
+            </h1>
+            <StatusBadge value={report.status} />
+          </div>
+          <p className="text-muted-foreground mt-1">
             {report.technicianName} · {formatDateTime(report.date)}
           </p>
         </div>
@@ -487,11 +490,19 @@ export default function TechnicianReportDetailPage() {
                 Parts cost rolls up from attached Job Parts above; total cost = parts cost + (hours worked × labor rate). Neither is ever editable here.
               </span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <Field label="Total Parts Cost" value={`$${Number(report.totalPartsCost).toFixed(2)}`} />
-              <Field label="Total Customer Parts Price" value={`$${Number(report.totalCustomerPartsPrice).toFixed(2)}`} />
-              <Field label="Labor Cost" value={report.laborCost !== null ? `$${Number(report.laborCost).toFixed(2)}` : "—"} />
-              <Field label="Total Cost" value={report.totalCost !== null ? `$${Number(report.totalCost).toFixed(2)}` : "—"} />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-lg border border-[#e2e8f0] bg-[#f8fafc] p-3">
+                <Field label="Total Parts Cost" value={`$${Number(report.totalPartsCost).toFixed(2)}`} />
+              </div>
+              <div className="rounded-lg border border-[#e2e8f0] bg-[#f8fafc] p-3">
+                <Field label="Total Customer Parts Price" value={`$${Number(report.totalCustomerPartsPrice).toFixed(2)}`} />
+              </div>
+              <div className="rounded-lg border border-[#e2e8f0] bg-[#f8fafc] p-3">
+                <Field label="Labor Cost" value={report.laborCost !== null ? `$${Number(report.laborCost).toFixed(2)}` : "—"} />
+              </div>
+              <div className="rounded-lg border border-[#0f766e]/25 bg-[#0f766e]/[0.04] p-3">
+                <Field label="Total Cost" value={report.totalCost !== null ? `$${Number(report.totalCost).toFixed(2)}` : "—"} />
+              </div>
             </div>
           </CardContent>
         </Card>

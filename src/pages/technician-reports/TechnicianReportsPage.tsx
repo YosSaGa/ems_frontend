@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from "@/components/ui/empty.tsx";
 import { ErrorState, ErrorStateHeader, ErrorStateMedia, ErrorStateTitle, ErrorStateDescription } from "@/components/ui/error-state.tsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu.tsx";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { StatusBadge } from "@/components/shared/StatusBadge.tsx";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog.tsx";
 import { useTechnicianReports, useDeleteTechnicianReport, type TechnicianReport } from "@/api/technician-reports.ts";
@@ -28,6 +29,8 @@ import { formatDateTime } from "@/lib/datetime.ts";
 // take (Edit/Delete) and to frame the page as "My Reports" instead of a
 // company-wide browser. Admin/HR (anyone holding technician_reports.update)
 // see the exact same page with full management capability, unchanged.
+const ALL = "__all__";
+
 export default function TechnicianReportsPage() {
   const navigate = useNavigate();
   const { data: reports, isLoading, isError, error, refetch } = useTechnicianReports();
@@ -48,14 +51,39 @@ export default function TechnicianReportsPage() {
   const canEditRow = (r: TechnicianReport) => canEdit || (!!me && r.technicianId === me.id && r.status === "draft");
 
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState(ALL);
   const [deleteTarget, setDeleteTarget] = useState<TechnicianReport | null>(null);
+
+  const statusOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const r of reports ?? []) {
+      if (r.status) set.add(r.status);
+    }
+    return [...set].sort();
+  }, [reports]);
 
   const filtered = useMemo(() => {
     if (!reports) return [];
     const q = search.trim().toLowerCase();
-    if (!q) return reports;
-    return reports.filter((r) => r.reportNumber.toLowerCase().includes(q) || r.technicianName.toLowerCase().includes(q));
-  }, [reports, search]);
+    return reports.filter((r) => {
+      if (statusFilter !== ALL && r.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        r.reportNumber.toLowerCase().includes(q) ||
+        r.technicianName.toLowerCase().includes(q) ||
+        r.workDescription.toLowerCase().includes(q)
+      );
+    });
+  }, [reports, search, statusFilter]);
+
+  const submittedCount = useMemo(
+    () => (reports ?? []).filter((r) => r.status === "submitted" || r.status === "approved").length,
+    [reports],
+  );
+  const draftCount = useMemo(
+    () => (reports ?? []).filter((r) => r.status === "draft").length,
+    [reports],
+  );
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -85,13 +113,63 @@ export default function TechnicianReportsPage() {
         }
       />
 
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input className="pl-9" placeholder="Search by report number or technician..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      {!isLoading && !isError && (
+        <div className="cirrus-summary" aria-label="Reports summary">
+          <div>
+            <span>Total reports</span>
+            <strong>{(reports ?? []).length.toLocaleString()}</strong>
+          </div>
+          <div>
+            <span>Submitted</span>
+            <strong className="cirrus-summary-accent">{submittedCount.toLocaleString()}</strong>
+          </div>
+          <div>
+            <span>Draft</span>
+            <strong>{draftCount.toLocaleString()}</strong>
+          </div>
+        </div>
+      )}
+
+      <div className="cirrus-filters flex flex-wrap items-center gap-3">
+        <div className="relative max-w-sm flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            aria-label="Search reports"
+            placeholder="Search by report number, employee, or description..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-40" aria-label="Filter by status">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All statuses</SelectItem>
+            {statusOptions.map((s) => (
+              <SelectItem key={s} value={s} className="capitalize">
+                {s.replace(/_/g, " ")}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <Card>
         <CardContent className="p-0">
+          {!isLoading && !isError && (
+            <div className="cirrus-list-heading">
+              <div>
+                <h2>{canEdit ? "All Reports" : "Your Reports"}</h2>
+                <p>Click a report code to view details or continue editing.</p>
+              </div>
+              <span aria-live="polite">
+                {filtered.length.toLocaleString()} {filtered.length === 1 ? "report" : "reports"}
+              </span>
+            </div>
+          )}
           {isLoading ? (
             <div className="p-6 space-y-3">
               {Array.from({ length: 5 }).map((_, i) => (
@@ -116,9 +194,9 @@ export default function TechnicianReportsPage() {
                   <HardHat />
                 </EmptyMedia>
                 <EmptyTitle>No reports found</EmptyTitle>
-                <EmptyDescription>{search ? "Try a different search." : "Create your first report to get started."}</EmptyDescription>
+                <EmptyDescription>{search || statusFilter !== ALL ? "Try a different search or filter." : "Create your first report to get started."}</EmptyDescription>
               </EmptyHeader>
-              {!search && (
+              {!search && statusFilter === ALL && (
                 <EmptyContent>
                   <Button size="sm" onClick={() => navigate("/reports/new")}>
                     <Plus className="w-4 h-4 mr-2" />
@@ -157,16 +235,16 @@ export default function TechnicianReportsPage() {
                           this report's own id -- shown shortened (with the
                           full UUID as a hover title) since a full UUID is
                           too long for a comfortable table cell. */}
-                      <Link to={`/reports/${r.id}`} className="hover:underline flex items-center gap-1 font-mono text-xs" title={r.id}>
+                      <Link to={`/reports/${r.id}`} className="text-[#0f766e] hover:text-[#0d5f59] hover:underline flex items-center gap-1 font-mono text-xs font-semibold" title={r.id}>
                         {r.id.slice(0, 8).toUpperCase()}
-                        <ArrowRight className="w-3 h-3 text-muted-foreground" />
+                        <ArrowRight className="w-3 h-3" />
                       </Link>
                     </TableCell>
-                    <TableCell>{r.technicianName}</TableCell>
+                    <TableCell className="font-medium text-[#0b1e36]">{r.technicianName}</TableCell>
                     <TableCell className="text-xs text-muted-foreground max-w-xs truncate" title={r.workDescription}>
                       {r.workDescription}
                     </TableCell>
-                    <TableCell className="text-muted-foreground text-xs">{formatDateTime(r.date)}</TableCell>
+                    <TableCell className="text-muted-foreground text-xs tabular-nums">{formatDateTime(r.date)}</TableCell>
                     <TableCell>
                       <StatusBadge value={r.status} />
                     </TableCell>

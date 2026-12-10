@@ -19,8 +19,8 @@ import PayrollPeriodsPage from "@/pages/hr/PayrollPeriodsPage.tsx";
 import PayrollPeriodDetailPage from "@/pages/hr/PayrollPeriodDetailPage.tsx";
 import PayrollComponentsPage from "@/pages/hr/PayrollComponentsPage.tsx";
 import WorkingSchedulesPage from "@/pages/hr/WorkingSchedulesPage.tsx";
-import AttendancePage from "@/pages/hr/AttendancePage.tsx";
-import AttendanceOverviewPage from "@/pages/hr/AttendanceOverviewPage.tsx";
+import AttendancePage from "@/pages/attendance/AttendancePage.tsx";
+import AttendanceOverviewPage from "@/pages/attendance/AttendanceOverviewPage.tsx";
 import LeaveRequestsPage from "@/pages/hr/LeaveRequestsPage.tsx";
 import PayrollPolicyPage from "@/pages/hr/PayrollPolicyPage.tsx";
 import NotFound from "@/pages/NotFound.tsx";
@@ -34,11 +34,11 @@ import { ComingSoon } from "@/components/ui/coming-soon.tsx";
 import { NAV_GROUPS } from "@/components/layout/nav-config.ts";
 import ExchangeRatesPage from "@/pages/exchange-rates/ExchangeRatesPage.tsx";
 import DepartmentsPage from "@/pages/admin/departments/DepartmentsPage";
-import HrAccountsPage from "@/pages/hr-accounts/HrAccountsPage.tsx";
+import HrAccountsPage from "@/pages/accounts/AccountsPage.tsx";
 // [HR module creation flows, claude_prompt.txt] New pages, aliased since
 // their default-export names collide with the existing Admin pages above
 // -- those are untouched, these are the HR module's own copies.
-import HrDepartmentsPage from "@/pages/hr-accounts/departments/DepartmentsPage.tsx";
+import HrDepartmentsPage from "@/pages/departments/DepartmentsPage.tsx";
 import HrRolesPage from "@/pages/hr-accounts/roles/RolesPage.tsx";
 
 // [/reports rework] Old /technician-reports links (bookmarks, anything

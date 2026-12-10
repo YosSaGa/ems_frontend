@@ -1,8 +1,12 @@
 
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Users,
+  UserCheck,
+  UserX,
+  ShieldAlert,
   Plus,
   Search,
   MoreHorizontal,
@@ -15,7 +19,6 @@ import {
 
 import { PageHeader } from "@/components/layout/PageHeader.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Badge } from "@/components/ui/badge.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
@@ -58,6 +61,9 @@ import {
 
 import { StatusBadge } from "@/components/shared/StatusBadge.tsx";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog.tsx";
+import { StatCard, StatStrip } from "@/components/shared/StatCard.tsx";
+import { UserAvatar } from "@/components/shared/UserAvatar.tsx";
+import { RoleBadge } from "@/components/shared/RoleBadge.tsx";
 
 import { UserFormDialog } from "./_components/PersonFormDialog.tsx";
 import { UserRolesDialog } from "@/pages/admin/_components/UserRolesDialog.tsx";
@@ -72,7 +78,7 @@ import {
 import { useDepartments } from "@/api/departments.ts";
 import { useCurrentUser } from "@/contexts/current-user.tsx";
 import { ApiError } from "@/api/client.ts";
-import { formatDateTime } from "@/lib/datetime.ts";
+import { formatDate, formatDateTime } from "@/lib/datetime.ts";
 
 const ALL = "__all__";
 
@@ -109,6 +115,7 @@ export default function PeoplePage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(ALL);
   const [departmentFilter, setDepartmentFilter] = useState(ALL);
+  const [unassignedOnly, setUnassignedOnly] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<User | null>(null);
@@ -177,6 +184,10 @@ export default function PeoplePage() {
         return false;
       }
 
+      if (unassignedOnly && row.roles.length > 0) {
+        return false;
+      }
+
       if (!query) return true;
 
       return (
@@ -187,7 +198,23 @@ export default function PeoplePage() {
         row.roles.some((role) => role.toLowerCase().includes(query))
       );
     });
-  }, [userRows, search, statusFilter, departmentFilter]);
+  }, [userRows, search, statusFilter, departmentFilter, unassignedOnly]);
+
+  const { activeCount, inactiveCount, unassignedRolesCount } = useMemo(() => {
+    let active = 0;
+    let inactive = 0;
+    let unassigned = 0;
+    for (const row of userRows) {
+      if (row.user.isActive) active += 1;
+      else inactive += 1;
+      if (row.roles.length === 0) unassigned += 1;
+    }
+    return {
+      activeCount: active,
+      inactiveCount: inactive,
+      unassignedRolesCount: unassigned,
+    };
+  }, [userRows]);
 
   const handleToggleStatus = async () => {
     if (!statusTarget) return;
@@ -252,23 +279,75 @@ export default function PeoplePage() {
         title="User Management"
         description="Manage user profiles, login accounts, departments, and system roles."
         actions={
-          <Button
-            onClick={() => setFormOpen(true)}
-            className="gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            New User
-          </Button>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="rounded-full bg-[#0a192f] px-3 py-1 text-xs font-semibold text-white">
+              Admin · Access Control
+            </span>
+            <Button
+              onClick={() => setFormOpen(true)}
+              className="gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              New User
+            </Button>
+          </div>
         }
       />
 
+      {!isLoading && !isError && (
+        <StatStrip columns={4}>
+          <StatCard
+            label="Total Users"
+            value={userRows.length}
+            icon={Users}
+            tone="turquoise"
+            pressed={statusFilter === ALL && !unassignedOnly}
+            onClick={() => {
+              setStatusFilter(ALL);
+              setUnassignedOnly(false);
+            }}
+          />
+          <StatCard
+            label="Active Logins"
+            value={activeCount}
+            icon={UserCheck}
+            tone="success"
+            pressed={statusFilter === "true" && !unassignedOnly}
+            onClick={() => {
+              setUnassignedOnly(false);
+              setStatusFilter((prev) => (prev === "true" ? ALL : "true"));
+            }}
+          />
+          <StatCard
+            label="Unassigned Roles"
+            value={unassignedRolesCount}
+            icon={ShieldAlert}
+            tone={unassignedRolesCount > 0 ? "warning" : "default"}
+            pressed={unassignedOnly}
+            onClick={() => setUnassignedOnly((prev) => !prev)}
+          />
+          <StatCard
+            label="Inactive"
+            value={inactiveCount}
+            icon={UserX}
+            tone={inactiveCount > 0 ? "danger" : "default"}
+            pressed={statusFilter === "false" && !unassignedOnly}
+            onClick={() => {
+              setUnassignedOnly(false);
+              setStatusFilter((prev) => (prev === "false" ? ALL : "false"));
+            }}
+          />
+        </StatStrip>
+      )}
+
       {/* Search and Filters */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="cirrus-filters flex flex-wrap items-center gap-3">
         <div className="relative max-w-sm flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
 
           <Input
             className="pl-9"
+            aria-label="Search users"
             placeholder="Search name, username, email, or role..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -279,7 +358,7 @@ export default function PeoplePage() {
           value={statusFilter}
           onValueChange={setStatusFilter}
         >
-          <SelectTrigger className="w-36">
+          <SelectTrigger className="w-36" aria-label="Filter by status">
             <SelectValue />
           </SelectTrigger>
 
@@ -294,7 +373,7 @@ export default function PeoplePage() {
           value={departmentFilter}
           onValueChange={setDepartmentFilter}
         >
-          <SelectTrigger className="w-48">
+          <SelectTrigger className="w-48" aria-label="Filter by department">
             <SelectValue placeholder="All departments" />
           </SelectTrigger>
 
@@ -311,11 +390,39 @@ export default function PeoplePage() {
             ))}
           </SelectContent>
         </Select>
+
+        {(search.trim() || statusFilter !== ALL || departmentFilter !== ALL || unassignedOnly) && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setSearch("");
+              setStatusFilter(ALL);
+              setDepartmentFilter(ALL);
+              setUnassignedOnly(false);
+            }}
+          >
+            Clear filters
+          </Button>
+        )}
       </div>
 
       {/* User Table */}
       <Card>
         <CardContent className="p-0">
+          {!isLoading && !isError && (
+            <div className="cirrus-list-heading">
+              <div>
+                <h2>Users</h2>
+                <p>Manage user profiles, login accounts, departments, and roles.</p>
+              </div>
+              <span aria-live="polite">
+                {filteredUsers.length.toLocaleString()}{" "}
+                {filteredUsers.length === 1 ? "user" : "users"}
+              </span>
+            </div>
+          )}
           {isLoading ? (
             <div className="p-6 space-y-3">
               {Array.from({ length: 5 }).map((_, index) => (
@@ -395,126 +502,208 @@ export default function PeoplePage() {
               </EmptyHeader>
             </Empty>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Username</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Department</TableHead>
-                  <TableHead>Roles</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead className="w-10" />
-                </TableRow>
-              </TableHeader>
-
-              <TableBody>
+            <>
+              <ul className="divide-y divide-border md:hidden">
                 {filteredUsers.map((row) => {
                   const { user } = row;
-
                   return (
-                    <TableRow key={user.id}>
-                      <TableCell className="font-medium">
-                        {row.name}
-                      </TableCell>
-
-                      <TableCell className="text-sm text-muted-foreground">
-                        {row.username}
-                      </TableCell>
-
-                      <TableCell className="text-sm text-muted-foreground">
-                        {row.email}
-                      </TableCell>
-
-                      <TableCell className="text-sm text-muted-foreground">
-                        {row.department}
-                      </TableCell>
-
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {row.roles.length > 0 ? (
-                            row.roles.map((role) => (
-                              <Badge
-                                key={role}
-                                variant="outline"
-                              >
-                                {role}
-                              </Badge>
-                            ))
-                          ) : (
-                            <span className="text-sm text-muted-foreground">
-                              —
-                            </span>
-                          )}
+                    <li key={user.id} className="p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <UserAvatar name={row.name} />
+                          <div className="min-w-0">
+                            <div className="font-semibold text-sm text-[#0b1e36] truncate">
+                              {row.name}
+                            </div>
+                            <div className="text-xs text-muted-foreground truncate">
+                              {row.username} · {row.email}
+                            </div>
+                          </div>
                         </div>
-                      </TableCell>
-
-                      <TableCell>
-                        <StatusBadge
-                          value={user.isActive ? "active" : "inactive"}
-                        />
-                      </TableCell>
-
-                      <TableCell className="text-sm text-muted-foreground">
-                        {formatDateTime(user.createdAt)}
-                      </TableCell>
-
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                            >
-                              <MoreHorizontal className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onClick={() => setEditTarget(user)}
-                            >
-                              <Pencil className="w-4 h-4" />
-                              Edit
-                            </DropdownMenuItem>
-
-                            <DropdownMenuItem
-                              onClick={() => setRolesTarget(user)}
-                            >
-                              <ShieldCheck className="w-4 h-4" />
-                              Roles
-                            </DropdownMenuItem>
-
-                            <DropdownMenuItem
-                              onClick={() => setStatusTarget(user)}
-                            >
-                              {user.isActive ? (
-                                <PowerOff className="w-4 h-4" />
-                              ) : (
-                                <Power className="w-4 h-4" />
-                              )}
-
-                              {user.isActive ? "Deactivate" : "Activate"}
-                            </DropdownMenuItem>
-
-                            {canDelete && (
-                              <DropdownMenuItem
-                                onClick={() => setDeleteTarget(user)}
-                                className="text-destructive"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                                Delete
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <StatusBadge value={user.isActive ? "active" : "inactive"} />
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${row.name}`}>
+                                <MoreHorizontal className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => setEditTarget(user)}>
+                                <Pencil className="w-4 h-4" />
+                                Edit
                               </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
+                              <DropdownMenuItem onClick={() => setRolesTarget(user)}>
+                                <ShieldCheck className="w-4 h-4" />
+                                Roles
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => setStatusTarget(user)}>
+                                {user.isActive ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
+                                {user.isActive ? "Deactivate" : "Activate"}
+                              </DropdownMenuItem>
+                              {canDelete && (
+                                <DropdownMenuItem onClick={() => setDeleteTarget(user)} className="text-destructive">
+                                  <Trash2 className="w-4 h-4" />
+                                  Delete
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Department: <span className="text-foreground font-medium">{row.department}</span>
+                      </div>
+                      {row.roles.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {row.roles.map((role) => (
+                            <RoleBadge key={role} name={role} />
+                          ))}
+                        </div>
+                      )}
+                    </li>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </ul>
+
+              <div className="hidden md:block w-full overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>User</TableHead>
+                      <TableHead>Account</TableHead>
+                      <TableHead>Department & Scope</TableHead>
+                      <TableHead>Roles</TableHead>
+                      <TableHead>Status & Created</TableHead>
+                      <TableHead className="w-12 text-right" />
+                    </TableRow>
+                  </TableHeader>
+
+                  <TableBody>
+                    {filteredUsers.map((row) => {
+                      const { user } = row;
+
+                      return (
+                        <TableRow key={user.id}>
+                          <TableCell className="py-3.5 min-w-[180px]">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <UserAvatar name={row.name} />
+                              <Link
+                                to={`/admin/users/${user.id}`}
+                                className="font-semibold text-[#0b1e36] hover:text-[#0f766e] hover:underline truncate block"
+                              >
+                                {row.name}
+                              </Link>
+                            </div>
+                          </TableCell>
+
+                          <TableCell className="py-3.5 min-w-[190px] max-w-[240px]">
+                            <div className="text-xs font-mono font-medium text-[#334155] truncate">
+                              {row.username !== "—" ? `@${row.username}` : "—"}
+                            </div>
+                            <div
+                              className="mt-0.5 text-xs text-muted-foreground truncate"
+                              title={row.email}
+                            >
+                              {row.email}
+                            </div>
+                          </TableCell>
+
+                          <TableCell className="py-3.5 min-w-[140px]">
+                            <div className="text-sm text-[#0b1e36]">
+                              {row.department}
+                            </div>
+                            {user.accessScope && (
+                              <div className="text-[11px] text-muted-foreground capitalize">
+                                {user.accessScope.replace(/_/g, " ")}
+                              </div>
+                            )}
+                          </TableCell>
+
+                          <TableCell className="py-3.5">
+                            <div className="flex flex-wrap gap-1 max-w-[200px]">
+                              {row.roles.length > 0 ? (
+                                row.roles.map((role) => (
+                                  <RoleBadge key={role} name={role} />
+                                ))
+                              ) : (
+                                <span className="text-sm text-muted-foreground">
+                                  —
+                                </span>
+                              )}
+                            </div>
+                          </TableCell>
+
+                          <TableCell className="py-3.5 whitespace-nowrap">
+                            <StatusBadge
+                              value={user.isActive ? "active" : "inactive"}
+                            />
+                            <div
+                              className="mt-1 text-xs text-muted-foreground tabular-nums"
+                              title={formatDateTime(user.createdAt)}
+                            >
+                              {formatDate(user.createdAt)}
+                            </div>
+                          </TableCell>
+
+                          <TableCell className="py-3.5 text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label={`Actions for ${row.name}`}
+                                >
+                                  <MoreHorizontal className="w-4 h-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  onClick={() => setEditTarget(user)}
+                                >
+                                  <Pencil className="w-4 h-4" />
+                                  Edit
+                                </DropdownMenuItem>
+
+                                <DropdownMenuItem
+                                  onClick={() => setRolesTarget(user)}
+                                >
+                                  <ShieldCheck className="w-4 h-4" />
+                                  Roles
+                                </DropdownMenuItem>
+
+                                <DropdownMenuItem
+                                  onClick={() => setStatusTarget(user)}
+                                >
+                                  {user.isActive ? (
+                                    <PowerOff className="w-4 h-4" />
+                                  ) : (
+                                    <Power className="w-4 h-4" />
+                                  )}
+
+                                  {user.isActive ? "Deactivate" : "Activate"}
+                                </DropdownMenuItem>
+
+                                {canDelete && (
+                                  <DropdownMenuItem
+                                    onClick={() => setDeleteTarget(user)}
+                                    className="text-destructive"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

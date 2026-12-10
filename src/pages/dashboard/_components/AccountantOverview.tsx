@@ -17,17 +17,23 @@ export function AccountantOverview() {
         <p className="text-sm text-muted-foreground mt-1.5">A dedicated Accountant overview isn't built yet -- your work lives in Payroll for now.</p>
       </div>
 
-      <Panel className="bg-sand/40 border-sand max-w-xl">
+      <Panel className="border-[#e2e8f0] bg-white max-w-xl">
         <div className="flex items-start gap-3">
-          <Info className="w-4 h-4 text-sand-foreground flex-shrink-0 mt-0.5" />
-          <p className="text-sm text-sand-foreground">
-            This Dashboard is currently built around field/operational roles (Staff, Technician, Manager, Admin, Owner). An Accountant-specific summary --
-            pending payroll periods, recent payroll runs -- is a reasonable future addition, but wasn't in scope for this round.{" "}
-            <Link to="/hr/payroll-periods" className="underline underline-offset-2 hover:text-primary">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0f766e]/10 text-[#0f766e] flex-shrink-0">
+            <Info className="w-4 h-4" />
+          </span>
+          <div className="space-y-3">
+            <p className="text-sm text-[#334155]">
+              This Dashboard is currently built around field/operational roles (Staff, Technician, Manager, Admin, Owner). An Accountant-specific summary --
+              pending payroll periods, recent payroll runs -- is a reasonable future addition, but wasn't in scope for this round.
+            </p>
+            <Link
+              to="/hr/payroll-periods"
+              className="inline-flex items-center rounded-lg bg-[#0f766e] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0d5f59] transition-colors"
+            >
               Go to Payroll
             </Link>
-            .
-          </p>
+          </div>
         </div>
       </Panel>
     </div>

@@ -5,7 +5,7 @@
 // calculated late/early/OT figures; the daily summary is recomputed by
 // ems-backend every time a new event comes in, never written directly.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiClient } from "./client.ts";
+import { apiClient, ApiError } from "./client.ts";
 
 export type AttendanceStatus = "present" | "absent" | "late" | "half_day" | "on_leave" | "holiday";
 
@@ -115,5 +115,75 @@ export function useClockOut() {
   return useMutation({
     mutationFn: (input: RecordClockEventInput) => apiClient.post<ClockEvent>("/attendance/clock/check-out", input),
     onSuccess: invalidate,
+  });
+}
+
+const deviceScanRefreshOptions = {
+  refetchInterval: (query: { state: { error: Error | null } }) =>
+    query.state.error instanceof ApiError && [401, 403].includes(query.state.error.statusCode)
+      ? (false as const)
+      : 15_000,
+  refetchIntervalInBackground: false,
+  refetchOnWindowFocus: true,
+};
+
+export type DeviceScan = {
+  id: string;
+  teamMemberId: string | null;
+  scannedAt: string;
+  workDate: string;
+  windowCode: string | null;
+  source: "app" | "fingerprint";
+  counted: boolean;
+  notCountedReason: string | null;
+  lateMinutes: number | null;
+  earlyLeaveMinutes: number | null;
+};
+
+type DeviceScansResponse = { data: DeviceScan[]; total: number; page: number; limit: number };
+
+async function fetchDeviceScans(from: string, to: string, userId?: string): Promise<DeviceScan[]> {
+  const scans: DeviceScan[] = [];
+  const ids = new Set<string>();
+  let page = 1;
+  let total = 0;
+  do {
+    const params = new URLSearchParams({ from, to, page: String(page), limit: "200" });
+    if (userId) params.set("teamMemberId", userId);
+    const result = await apiClient.get<DeviceScansResponse>(`/device-scans?${params}`);
+    if (
+      !Array.isArray(result.data) ||
+      !Number.isSafeInteger(result.total) ||
+      result.total < 0 ||
+      (result.data.length === 0 && scans.length < result.total)
+    ) {
+      throw new Error("Incomplete scan history response");
+    }
+    for (const scan of result.data) {
+      if (ids.has(scan.id)) throw new Error("Scan history changed while loading; retry");
+      ids.add(scan.id);
+      scans.push(scan);
+    }
+    total = result.total;
+    page += 1;
+  } while (scans.length < total);
+  return scans;
+}
+
+export function useDeviceScans(userId: string, from: string, to: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["device-scans", userId, from, to],
+    queryFn: () => fetchDeviceScans(from, to, userId),
+    enabled: enabled && !!userId && !!from && !!to,
+    ...deviceScanRefreshOptions,
+  });
+}
+
+export function useDailyDeviceScans(date: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["device-scans", "daily-overview", date],
+    enabled: enabled && !!date,
+    queryFn: () => fetchDeviceScans(date, date),
+    ...deviceScanRefreshOptions,
   });
 }

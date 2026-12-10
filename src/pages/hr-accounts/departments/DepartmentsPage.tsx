@@ -1,11 +1,13 @@
 
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Building2, Users, BriefcaseBusiness, ShieldCheck, X } from "lucide-react";
+import { Plus, Building2, Users, BriefcaseBusiness, ShieldCheck, CheckCircle2, Search, X } from "lucide-react";
+import { StatCard, StatStrip } from "@/components/shared/StatCard.tsx";
 
 import { PageHeader } from "@/components/layout/PageHeader.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
+import { Input } from "@/components/ui/input.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import {
@@ -55,10 +57,36 @@ export default function DepartmentsPage() {
 
   const { data: departments, isLoading, isError, error, refetch } = useDepartments();
   const { data: companies } = useCompanies();
-  const companyName = (companyId: string) => companies?.find((c) => c.id === companyId)?.name ?? "—";
+  const companyName = useCallback(
+    (companyId: string) => companies?.find((c) => c.id === companyId)?.name ?? "—",
+    [companies],
+  );
 
+  const [search, setSearch] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [justCreated, setJustCreated] = useState<Department | null>(null);
+
+  const filteredDepartments = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return departments ?? [];
+    return (departments ?? []).filter(
+      (d) =>
+        d.name.toLowerCase().includes(q) ||
+        d.code.toLowerCase().includes(q) ||
+        (d.description ?? "").toLowerCase().includes(q) ||
+        companyName(d.companyId).toLowerCase().includes(q),
+    );
+  }, [departments, search, companyName]);
+
+  const { activeCount, totalEmployees } = useMemo(() => {
+    let active = 0;
+    let emp = 0;
+    for (const d of departments ?? []) {
+      if (d.isActive) active += 1;
+      emp += Number(d.employeeCount ?? 0);
+    }
+    return { activeCount: active, totalEmployees: emp };
+  }, [departments]);
 
   const goCreateRole = () => {
     if (!justCreated) return;
@@ -113,8 +141,40 @@ export default function DepartmentsPage() {
         </Card>
       )}
 
+      {!isLoading && !isError && departments && (
+        <StatStrip columns={3}>
+          <StatCard label="Total Departments" value={departments.length} icon={Building2} />
+          <StatCard label="Active" value={activeCount} icon={CheckCircle2} tone="turquoise" />
+          <StatCard label="Total Employees" value={totalEmployees} icon={Users} />
+        </StatStrip>
+      )}
+
+      <div className="cirrus-filters flex flex-wrap items-center gap-3">
+        <div className="relative max-w-sm flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            aria-label="Search departments"
+            placeholder="Search code, department, or company..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+      </div>
+
       <Card>
         <CardContent className="p-0">
+          {!isLoading && !isError && departments && (
+            <div className="cirrus-list-heading">
+              <div>
+                <h2>Departments</h2>
+                <p>Organization units and assigned headcount.</p>
+              </div>
+              <span aria-live="polite">
+                {filteredDepartments.length.toLocaleString()} {filteredDepartments.length === 1 ? "department" : "departments"}
+              </span>
+            </div>
+          )}
           {isLoading ? (
             <div className="p-6 space-y-3">
               {Array.from({ length: 5 }).map((_, i) => (
@@ -152,6 +212,16 @@ export default function DepartmentsPage() {
                 </EmptyContent>
               )}
             </Empty>
+          ) : filteredDepartments.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Building2 />
+                </EmptyMedia>
+                <EmptyTitle>No departments match</EmptyTitle>
+                <EmptyDescription>Try a different search term.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <Table>
               <TableHeader>
@@ -167,19 +237,19 @@ export default function DepartmentsPage() {
               </TableHeader>
 
               <TableBody>
-                {departments.map((department) => (
+                {filteredDepartments.map((department) => (
                   <TableRow key={department.id}>
-                    <TableCell className="font-mono text-sm">{department.code}</TableCell>
-                    <TableCell className="font-medium">{department.name}</TableCell>
+                    <TableCell className="font-mono text-sm text-[#475569]">{department.code}</TableCell>
+                    <TableCell className="font-medium text-[#0b1e36]">{department.name}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{companyName(department.companyId)}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{department.description ?? "—"}</TableCell>
-                    <TableCell>
+                    <TableCell className="tabular-nums">
                       <span className="inline-flex items-center gap-2 text-sm">
                         <Users className="w-4 h-4 text-muted-foreground" />
                         {department.userCount}
                       </span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="tabular-nums">
                       <span className="inline-flex items-center gap-2 text-sm">
                         <BriefcaseBusiness className="w-4 h-4 text-muted-foreground" />
                         {department.employeeCount}

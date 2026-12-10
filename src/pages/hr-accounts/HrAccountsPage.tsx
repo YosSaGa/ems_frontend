@@ -188,7 +188,7 @@ export default function HrAccountsPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto space-y-6">
+    <div className="hr-accounts p-4 sm:p-6 md:p-8 max-w-6xl mx-auto space-y-6">
       <PageHeader
         title="HR Accounts"
         description="Manage account details, departments, and roles."
@@ -202,11 +202,20 @@ export default function HrAccountsPage() {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-3">
+      {!isLoading && !isError && (
+        <div className="hr-account-summary" aria-label="Account summary">
+          <div><span>Total accounts</span><strong>{userRows.length.toLocaleString()}</strong></div>
+          <div><span>Active</span><strong>{userRows.filter(({ user }) => user.isActive).length.toLocaleString()}</strong></div>
+          <div><span>Inactive</span><strong>{userRows.filter(({ user }) => !user.isActive).length.toLocaleString()}</strong></div>
+        </div>
+      )}
+
+      <div className="hr-account-filters flex flex-wrap items-center gap-3">
         <div className="relative max-w-sm flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             className="pl-9"
+            aria-label="Search accounts"
             placeholder="Search name, username, department, or role..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -214,7 +223,7 @@ export default function HrAccountsPage() {
         </div>
 
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-36">
+          <SelectTrigger className="w-36" aria-label="Filter by status">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -225,7 +234,7 @@ export default function HrAccountsPage() {
         </Select>
 
         <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-          <SelectTrigger className="w-48">
+          <SelectTrigger className="w-48" aria-label="Filter by department">
             <SelectValue placeholder="All departments" />
           </SelectTrigger>
           <SelectContent>
@@ -241,6 +250,12 @@ export default function HrAccountsPage() {
 
       <Card>
         <CardContent className="p-0">
+          {!isLoading && !isError && (
+            <div className="hr-account-list-heading">
+              <div><h2>Accounts</h2><p>Manage access for your team.</p></div>
+              <span aria-live="polite">{filteredUsers.length.toLocaleString()} {filteredUsers.length === 1 ? "account" : "accounts"}</span>
+            </div>
+          )}
           {isLoading ? (
             <div className="p-6 space-y-3">
               {Array.from({ length: 5 }).map((_, index) => (
@@ -352,7 +367,7 @@ export default function HrAccountsPage() {
                         {canUpdate && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon-sm">
+                              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${row.name}`}>
                                 <MoreHorizontal className="w-4 h-4" />
                               </Button>
                             </DropdownMenuTrigger>

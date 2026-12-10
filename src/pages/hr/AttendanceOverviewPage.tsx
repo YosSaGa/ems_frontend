@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import { CalendarClock, ShieldAlert, TriangleAlert } from "lucide-react";
+import { CalendarClock, Search, ShieldAlert, TriangleAlert, UserCheck, Users, UserX } from "lucide-react";
+import { StatCard, StatStrip } from "@/components/shared/StatCard.tsx";
+import { UserAvatar } from "@/components/shared/UserAvatar.tsx";
 import { PageHeader } from "@/components/layout/PageHeader.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -56,6 +58,7 @@ export default function AttendanceOverviewPage() {
   const canSeeAll = hasPermission("attendance.update");
 
   const [date, setDate] = useState(bangkokToday());
+  const [search, setSearch] = useState("");
 
   const { data: teamMembers, isLoading: loadingTeam } = useTeamMembers();
   const { data: records, isLoading: loadingRecords } = useAttendanceRecords();
@@ -101,8 +104,19 @@ export default function AttendanceOverviewPage() {
     });
   }, [teamMembers, records, events, schedules, date]);
 
-  const flagged = rows.filter((r) => r.lateMinutes > 0 || r.overtimeHours > 0);
-  const rest = rows.filter((r) => !(r.lateMinutes > 0 || r.overtimeHours > 0));
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter(
+      (r) => r.name.toLowerCase().includes(q) || r.role.toLowerCase().includes(q),
+    );
+  }, [rows, search]);
+
+  const flagged = filteredRows.filter((r) => r.lateMinutes > 0 || r.overtimeHours > 0);
+  const rest = filteredRows.filter((r) => !(r.lateMinutes > 0 || r.overtimeHours > 0));
+  const activeCount = rows.filter((r) => r.hasActivity).length;
+  const flaggedCount = rows.filter((r) => r.lateMinutes > 0 || r.overtimeHours > 0).length;
+  const noActivityCount = rows.length - activeCount;
 
   if (!canSeeAll) {
     return (
@@ -123,16 +137,21 @@ export default function AttendanceOverviewPage() {
 
   const renderRow = (r: (typeof rows)[number]) => (
     <TableRow key={r.employeeId}>
-      <TableCell className="font-medium">
-        {r.name}
-        <div className="text-xs text-muted-foreground font-normal">{r.role}</div>
+      <TableCell className="font-medium text-[#0b1e36]">
+        <div className="flex items-center gap-2.5">
+          <UserAvatar name={r.name} />
+          <div>
+            <div>{r.name}</div>
+            <div className="text-xs text-muted-foreground font-normal">{r.role}</div>
+          </div>
+        </div>
       </TableCell>
-      <TableCell className="text-xs text-muted-foreground">{formatTime(r.checkInAt)}</TableCell>
-      <TableCell className="text-xs text-muted-foreground">{formatTime(r.checkOutAt)}</TableCell>
-      <TableCell className="text-xs text-muted-foreground">{scheduleTimeLabel(r.schedule)}</TableCell>
-      <TableCell className="text-xs text-muted-foreground">{r.lateMinutes > 0 ? `${r.lateMinutes.toFixed(0)} min` : "—"}</TableCell>
-      <TableCell className="text-xs text-muted-foreground">{r.earlyDepartureMinutes > 0 ? `${r.earlyDepartureMinutes.toFixed(0)} min` : "—"}</TableCell>
-      <TableCell className="text-xs text-muted-foreground">{r.overtimeHours > 0 ? `${r.overtimeHours.toFixed(2)}h` : "—"}</TableCell>
+      <TableCell className="text-xs text-muted-foreground tabular-nums">{formatTime(r.checkInAt)}</TableCell>
+      <TableCell className="text-xs text-muted-foreground tabular-nums">{formatTime(r.checkOutAt)}</TableCell>
+      <TableCell className="text-xs text-muted-foreground tabular-nums">{scheduleTimeLabel(r.schedule)}</TableCell>
+      <TableCell className="text-xs text-muted-foreground tabular-nums">{r.lateMinutes > 0 ? `${r.lateMinutes.toFixed(0)} min` : "—"}</TableCell>
+      <TableCell className="text-xs text-muted-foreground tabular-nums">{r.earlyDepartureMinutes > 0 ? `${r.earlyDepartureMinutes.toFixed(0)} min` : "—"}</TableCell>
+      <TableCell className="text-xs text-muted-foreground tabular-nums">{r.overtimeHours > 0 ? `${r.overtimeHours.toFixed(2)}h` : "—"}</TableCell>
       <TableCell>{!r.hasActivity && <span className="text-xs text-muted-foreground italic">no activity</span>}</TableCell>
     </TableRow>
   );
@@ -141,8 +160,35 @@ export default function AttendanceOverviewPage() {
     <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto space-y-6">
       <PageHeader title="Attendance Overview" description="Every employee's attendance for a selected day, standard schedule alongside actual, and who was late or worked overtime -- at a glance." />
 
-      <div className="max-w-xs space-y-1.5">
-        <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      {!isLoading && (
+        <StatStrip columns={4}>
+          <StatCard label="Total Employees" value={rows.length} icon={Users} />
+          <StatCard label="Active Today" value={activeCount} icon={UserCheck} tone="turquoise" />
+          <StatCard
+            label="Late / Overtime"
+            value={flaggedCount}
+            icon={TriangleAlert}
+            tone={flaggedCount > 0 ? "warning" : "default"}
+          />
+          <StatCard label="No Activity" value={noActivityCount} icon={UserX} />
+        </StatStrip>
+      )}
+
+      <div className="cirrus-filters flex flex-wrap items-center gap-3">
+        <div className="relative max-w-sm flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            aria-label="Search employees"
+            placeholder="Search employee name or role..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#475569]">Date</span>
+          <Input type="date" aria-label="Attendance date" className="w-40" value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
       </div>
 
       {isLoading ? (
@@ -151,15 +197,19 @@ export default function AttendanceOverviewPage() {
             <Skeleton key={i} className="h-10 w-full rounded-lg" />
           ))}
         </div>
-      ) : rows.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <CalendarClock />
-            </EmptyMedia>
-            <EmptyTitle>No employees found</EmptyTitle>
-          </EmptyHeader>
-        </Empty>
+      ) : filteredRows.length === 0 ? (
+        <Card>
+          <CardContent className="p-0">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <CalendarClock />
+                </EmptyMedia>
+                <EmptyTitle>{search ? "No employees match" : "No employees found"}</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          </CardContent>
+        </Card>
       ) : (
         <div className="space-y-6">
           {/* [Presentation choice] A "late/OT today" section up top, ahead
@@ -170,37 +220,20 @@ export default function AttendanceOverviewPage() {
               impossible to miss, rather than relying on a viewer to notice
               and apply a sort themselves. */}
           {flagged.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <TriangleAlert className="w-4 h-4 text-destructive" />
-                Late or overtime today ({flagged.length})
-              </div>
-              <Card>
-                <CardContent className="p-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Employee</TableHead>
-                        <TableHead>Check In</TableHead>
-                        <TableHead>Check Out</TableHead>
-                        <TableHead>Standard</TableHead>
-                        <TableHead>Late</TableHead>
-                        <TableHead>Early</TableHead>
-                        <TableHead>Overtime</TableHead>
-                        <TableHead />
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>{flagged.map(renderRow)}</TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <div className="text-sm font-semibold text-muted-foreground">Everyone else ({rest.length})</div>
-            <Card>
+            <Card className="border-amber-300/80">
               <CardContent className="p-0">
+                <div className="cirrus-list-heading">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-700">
+                      <TriangleAlert className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <h2>Late or overtime today</h2>
+                      <p>Employees requiring attendance review for {date}.</p>
+                    </div>
+                  </div>
+                  <span aria-live="polite">{flagged.length.toLocaleString()}</span>
+                </div>
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -214,11 +247,38 @@ export default function AttendanceOverviewPage() {
                       <TableHead />
                     </TableRow>
                   </TableHeader>
-                  <TableBody>{rest.map(renderRow)}</TableBody>
+                  <TableBody>{flagged.map(renderRow)}</TableBody>
                 </Table>
               </CardContent>
             </Card>
-          </div>
+          )}
+
+          <Card>
+            <CardContent className="p-0">
+              <div className="cirrus-list-heading">
+                <div>
+                  <h2>Everyone else</h2>
+                  <p>Employees within standard schedule or with no clock activity.</p>
+                </div>
+                <span aria-live="polite">{rest.length.toLocaleString()}</span>
+              </div>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Employee</TableHead>
+                    <TableHead>Check In</TableHead>
+                    <TableHead>Check Out</TableHead>
+                    <TableHead>Standard</TableHead>
+                    <TableHead>Late</TableHead>
+                    <TableHead>Early</TableHead>
+                    <TableHead>Overtime</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>{rest.map(renderRow)}</TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         </div>
       )}
     </div>

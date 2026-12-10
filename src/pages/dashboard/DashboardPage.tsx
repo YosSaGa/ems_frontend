@@ -55,6 +55,15 @@ export default function DashboardPage() {
 
   const name = user?.name?.split(" ")[0] ?? user?.email ?? "";
   const dateLabel = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const roleBadge = roles.includes("Owner")
+    ? "Owner"
+    : roles.includes("Admin")
+      ? "Admin"
+      : roles.includes("Manager")
+        ? "Manager"
+        : roles.includes("Accountant")
+          ? "Accountant"
+          : me?.role;
 
   if (isLoadingUser || (isTechnicianTier && isLoadingMe)) {
     return (
@@ -68,7 +77,17 @@ export default function DashboardPage() {
 
   return (
     <div className="px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 py-4 sm:py-6 md:py-8 max-w-[1600px] mx-auto space-y-6">
-      <PageHeader title={name ? `${greeting()}, ${name}` : greeting()} description={dateLabel} />
+      <PageHeader
+        title={name ? `${greeting()}, ${name}` : greeting()}
+        description={dateLabel}
+        actions={
+          roleBadge ? (
+            <span className="rounded-full border border-[#e2e8f0] bg-[#f1f5f9] px-3 py-1 text-xs font-semibold text-[#0b1e36]">
+              {roleBadge}
+            </span>
+          ) : undefined
+        }
+      />
 
       {isAdminTier ? (
         <AdminOverview />

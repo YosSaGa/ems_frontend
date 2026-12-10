@@ -92,6 +92,7 @@ export const NAV_GROUPS: NavGroup[] = [
     id: "hr-payroll",
     label: "HR & Payroll",
     items: [
+      { label: "Accounts", path: "/hr/accounts", icon: Users, functional: true },
       // [One people page] "Employees" removed -- merged into the
       // "Users" entry (Administration group), which now shows every
       // person who is an employee or can log in. /hr/employees still

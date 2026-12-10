@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, ClipboardList, Info, UsersRound } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { StatusBadge } from "@/components/shared/StatusBadge.tsx";
-import { SectionLabel, InlineMetric, Panel } from "@/components/shared/dashboard-primitives.tsx";
+import { SectionLabel, Panel } from "@/components/shared/dashboard-primitives.tsx";
 import { useTeamMembers } from "@/api/team-members.ts";
 import { useWorkOrders, WORK_ORDER_STATUSES } from "@/api/work-orders.ts";
 import { useProjects } from "@/api/projects.ts";
@@ -48,32 +48,48 @@ export function AdminOverview() {
   for (const m of activeTeamMembers) departmentCounts.set(m.department, (departmentCounts.get(m.department) ?? 0) + 1);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <SectionLabel>Organization overview</SectionLabel>
-        <div className="flex flex-wrap items-start gap-x-10 gap-y-4">
-          <InlineMetric label="Active Work Orders" value={String(activeWorkOrders.length)} />
-          <InlineMetric label="Overdue Work Orders" value={String(overdueWorkOrders.length)} tone={overdueWorkOrders.length > 0 ? "warning" : "default"} to="/work-orders" />
-          <InlineMetric label="Active Projects" value={String(activeProjects.length)} />
-          <InlineMetric label="Active Team Members" value={String(activeTeamMembers.length)} to="/hr/employees" />
+        <div className="cirrus-summary cirrus-summary-4" aria-label="Organization summary">
+          <div>
+            <span>Active Work Orders</span>
+            <strong>{activeWorkOrders.length.toLocaleString()}</strong>
+          </div>
+          <Link to="/work-orders">
+            <span>Overdue Work Orders</span>
+            <strong className={overdueWorkOrders.length > 0 ? "cirrus-summary-warn" : undefined}>
+              {overdueWorkOrders.length.toLocaleString()}
+            </strong>
+          </Link>
+          <div>
+            <span>Active Projects</span>
+            <strong>{activeProjects.length.toLocaleString()}</strong>
+          </div>
+          <Link to="/hr/employees">
+            <span>Active Team Members</span>
+            <strong className="cirrus-summary-accent">{activeTeamMembers.length.toLocaleString()}</strong>
+          </Link>
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6 border-t border-border/60 pt-6">
+      <div className="grid md:grid-cols-2 gap-6">
         <Panel>
-          <div className="flex items-center gap-2 text-sm font-medium text-foreground/70 mb-3">
-            <ClipboardList className="w-4 h-4" />
-            Work Orders by Status
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-[#0b1e36] mb-4">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f1f5f9] text-[#0b1e36]">
+              <ClipboardList className="w-4 h-4" />
+            </span>
+            <span>Work Orders by Status</span>
           </div>
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {statusCounts.map((s) => (
-              <div key={s.status} className="space-y-1">
+              <div key={s.status} className="space-y-1.5">
                 <div className="flex items-center justify-between text-sm">
                   <StatusBadge value={s.status} />
-                  <span className="font-medium">{s.count}</span>
+                  <span className="font-semibold text-[#0b1e36] tabular-nums">{s.count}</span>
                 </div>
-                <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${(s.count / maxStatusCount) * 100}%` }} />
+                <div className="h-1.5 w-full rounded-full bg-[#e2e8f0] overflow-hidden">
+                  <div className="h-full rounded-full bg-[#0f766e]" style={{ width: `${(s.count / maxStatusCount) * 100}%` }} />
                 </div>
               </div>
             ))}
@@ -81,18 +97,20 @@ export function AdminOverview() {
         </Panel>
 
         <Panel>
-          <div className="flex items-center gap-2 text-sm font-medium text-foreground/70 mb-3">
-            <UsersRound className="w-4 h-4" />
-            Workforce by Department
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-[#0b1e36] mb-4">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f1f5f9] text-[#0b1e36]">
+              <UsersRound className="w-4 h-4" />
+            </span>
+            <span>Workforce by Department</span>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-1">
             {[...departmentCounts.entries()].map(([department, count]) => (
-              <div key={department} className="flex items-center justify-between text-sm">
-                <span>{department}</span>
-                <span className="font-medium">{count}</span>
+              <div key={department} className="flex items-center justify-between text-sm rounded-lg px-2.5 py-1.5 hover:bg-[#f8fafc] transition-colors">
+                <span className="text-[#0b1e36]">{department}</span>
+                <span className="font-semibold text-[#0b1e36] tabular-nums">{count}</span>
               </div>
             ))}
-            <Link to="/hr/employees" className="text-xs text-muted-foreground hover:text-foreground inline-block pt-1">
+            <Link to="/hr/employees" className="text-xs font-medium text-[#0f766e] hover:underline inline-block pt-2 px-2.5">
               View all employees →
             </Link>
           </div>
@@ -100,28 +118,30 @@ export function AdminOverview() {
       </div>
 
       {overdueWorkOrders.length > 0 && (
-        <Panel className="border-destructive/30 bg-destructive/5">
-          <div className="flex items-center gap-2 text-sm font-medium text-destructive mb-2">
-            <AlertTriangle className="w-4 h-4" />
-            Overdue Work Orders
+        <Panel className="border-red-200/80 bg-red-50/60">
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-red-800 mb-3">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-red-500/15 text-red-700">
+              <AlertTriangle className="w-4 h-4" />
+            </span>
+            <span>Overdue Work Orders</span>
           </div>
           <div className="space-y-2">
             {overdueWorkOrders.slice(0, 6).map((w) => (
-              <div key={w.id} className="flex items-center justify-between gap-3 text-sm">
-                <Link to={`/work-orders/${w.id}`} className="hover:underline truncate">
+              <div key={w.id} className="flex items-center justify-between gap-3 text-sm rounded-lg border border-red-200/70 bg-white px-3 py-2">
+                <Link to={`/work-orders/${w.id}`} className="font-medium text-[#0b1e36] hover:underline truncate">
                   {w.number} — {w.title}
                 </Link>
-                <span className="text-destructive text-xs font-medium flex-shrink-0">Due {w.scheduleEnd}</span>
+                <span className="text-red-700 text-xs font-semibold tabular-nums flex-shrink-0">Due {w.scheduleEnd}</span>
               </div>
             ))}
           </div>
         </Panel>
       )}
 
-      <Panel className="bg-sand/40 border-sand">
+      <Panel className="border-[#cbd5e1] bg-[#f1f5f9]/70">
         <div className="flex items-start gap-3">
-          <Info className="w-4 h-4 text-sand-foreground flex-shrink-0 mt-0.5" />
-          <p className="text-sm text-sand-foreground">
+          <Info className="w-4 h-4 text-[#475569] flex-shrink-0 mt-0.5" />
+          <p className="text-sm text-[#334155]">
             Financial/cost overview (revenue, outstanding invoices) isn't shown here -- no invoicing or accounting data is wired up on the frontend yet
             (<code>sales.invoices</code>/<code>quotations</code> have backend APIs but no frontend client exists to read them). Adding a cost widget here
             would mean fabricating numbers rather than reading real data.

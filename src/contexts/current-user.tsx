@@ -11,7 +11,7 @@
 // manually-picked one, with zero changes needed at those call sites.
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { login as apiLogin, fetchMe, ssoHydrate, ssoLogout } from "@/api/auth.ts";
-import { setAuthToken, setUnauthorizedHandler, ApiError } from "@/api/client.ts";
+import { setAuthToken, setUnauthorizedHandler } from "@/api/client.ts";
 import type { User } from "@/api/users.ts";
 
 const TOKEN_KEY = "ems.authToken";
@@ -118,12 +118,7 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
   }, [token]);
 
   const login = async (username: string, password: string) => {
-    let result;
-    try {
-      result = await apiLogin(username, password);
-    } catch (err) {
-      throw err instanceof ApiError ? err : new Error("Login failed");
-    }
+    const result = await apiLogin(username, password);
 
     localStorage.setItem(TOKEN_KEY, result.accessToken);
     setToken(result.accessToken);

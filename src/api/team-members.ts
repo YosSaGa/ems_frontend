@@ -5,10 +5,11 @@
 // intact. team_members.userId links an employee record back to the
 // core.users login identity the dev-only CurrentUserProvider tracks; that's
 // how "My Work" resolves which employee the selected user actually is.
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client.ts";
 import { useCurrentUser } from "@/contexts/current-user.tsx";
-import { USERS_KEY } from "./users.ts";
+import { USERS_KEY, useUserRoleAssignments } from "./users.ts";
 
 export const EMPLOYMENT_TYPES = ["full_time", "part_time", "contractor", "intern"] as const;
 export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
@@ -87,6 +88,30 @@ export function useTeamMembers() {
     queryKey: TEAM_MEMBERS_KEY,
     queryFn: () => apiClient.get<TeamMember[]>("/team-members"),
   });
+}
+
+// Recover missing display names only when the user can read account profiles.
+// Match stable user IDs; never infer a name from username or department.
+export function useAttendanceTeamMembers() {
+  const members = useTeamMembers();
+  const { hasPermission } = useCurrentUser();
+  const needsNames = !!members.data?.some((member) => !member.name?.trim());
+  const canReadNames = hasPermission("user_access.read");
+  const names = useUserRoleAssignments(canReadNames && needsNames);
+  const data = useMemo(() => {
+    if (!members.data || !canReadNames || !needsNames || names.isError || !names.data) return members.data;
+    const byId = new Map(
+      names.data.map((account) => [
+        account.user_id,
+        [account.first_name, account.last_name].filter(Boolean).join(" ").trim(),
+      ]),
+    );
+    return members.data.map((member) => {
+      const name = member.name?.trim() || byId.get(member.userId ?? member.id);
+      return name ? { ...member, name } : member;
+    });
+  }, [members.data, canReadNames, needsNames, names.data, names.isError]);
+  return { ...members, data };
 }
 
 export function useTeamMember(id: string | undefined) {
