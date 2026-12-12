@@ -2,6 +2,10 @@
 
 บันทึกการเปลี่ยนแปลงเรียงตามวันที่ เวลาอ้างอิง Asia/Bangkok
 
+## 12 ธันวาคม 2026
+
+- เปลี่ยนลิงก์ Ship Repair ใน Lobby เป็น `https://ship-repair-system.vercel.app/` ตรวจปลายทางตอบ HTTP 200, `npm run build` และ ESLint ของไฟล์ตั้งค่า Lobby ผ่าน ยังไม่ได้ทดสอบเข้าสู่ระบบ Ship Repair
+
 ## 10 ธันวาคม 2026
 
 - เพิ่ม `vercel.json` สำหรับ React Router และ deploy โปรเจกต์ `cirrus-ems-frontend` บน Vercel โดยตั้งค่า API จาก environment ของโปรเจกต์ ตรวจ build ผ่าน และตรวจ `/login`, `/lobby`, `/hr/attendance` ตอบ 200 รวมถึง favicon และ API login preflight จากโดเมน Vercel ผ่าน ยังไม่ได้ทดสอบเข้าสู่ระบบด้วยบัญชีจริง

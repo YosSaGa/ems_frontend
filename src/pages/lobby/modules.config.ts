@@ -43,7 +43,7 @@ export const MODULES: ModuleConfigEntry[] = [
     image: shipRepairImage,
     description: "Manage vessel repair workflows, dock jobs, and marine service records.",
     icon: Ship,
-    path: "https://ship-repair-ryxq.vercel.app/login",
+    path: "https://ship-repair-system.vercel.app/",
     permissionKey: "",
   },
   {
